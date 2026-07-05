@@ -57,7 +57,7 @@ Route::prefix('v1')->group(function () {
     Route::post('members/invitations/register', [WorkspaceInvitationController::class, 'register'])
         ->name('members.invitations.register');
 
-    Route::middleware('auth:api')->group(function () {
+    Route::middleware(['auth:api', 'verified'])->group(function () {
         Route::get('members', [WorkspaceMemberController::class, 'index'])->name('members.index');
         Route::post('members/invite', [WorkspaceMemberController::class, 'invite'])->name('members.invite');
         Route::patch('members/{user}/role', [WorkspaceMemberController::class, 'updateRole'])->name('members.role.update');

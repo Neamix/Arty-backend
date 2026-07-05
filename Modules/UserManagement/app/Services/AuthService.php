@@ -26,7 +26,7 @@ class AuthService
 
         UserRegistered::dispatch($user);
         OtpRequested::dispatch($user->email, OtpUsage::EmailVerification);
-
+        
         return [
             'user' => $user->refresh()->load('workspaces'),
             'token' => $this->issueToken($user),
@@ -48,19 +48,13 @@ class AuthService
         });
     }
 
-    /**
-     * @throws OtpException
-     * @throws AuthException
-     */
+
     public function verifyEmail(string $email, string $code): User
     {
         $this->otpService->verify($email, $code, OtpUsage::EmailVerification);
 
         $user = $this->userRepository->findByEmail($email);
-
-        if (! $user) {
-            throw new AuthException('User not found.', 404);
-        }
+        if (! $user)  throw new AuthException('User not found.', 422);
 
         $this->userRepository->markEmailVerified($user);
         $this->otpService->consume($email, OtpUsage::EmailVerification);
@@ -68,27 +62,16 @@ class AuthService
         return $user->refresh();
     }
 
-    /**
-     * @throws AuthException
-     */
     public function resendEmailVerification(string $email): void
     {
         $user = $this->userRepository->findByEmail($email);
 
-        if (! $user) {
-            throw new AuthException('User not found.', 404);
-        }
-
-        if ($user->email_verified_at) {
-            throw new AuthException('Email already verified.', 422);
-        }
+        if (! $user) throw new AuthException('User not found.', 404);
+        if ($user->email_verified_at)  throw new AuthException('Email already verified.', 422);
 
         OtpRequested::dispatch($email, OtpUsage::EmailVerification);
     }
 
-    /**
-     * @throws AuthException
-     */
     public function login(array $data): array
     {
         $user = $this->userRepository->findByEmail($data['email']);
@@ -114,9 +97,6 @@ class AuthService
         OtpRequested::dispatch($email, OtpUsage::PasswordReset);
     }
 
-    /**
-     * @throws AuthException
-     */
     public function resetPassword(array $data): User
     {
         $this->otpService->ensureVerifiedWithinWindow($data['email'], OtpUsage::PasswordReset);

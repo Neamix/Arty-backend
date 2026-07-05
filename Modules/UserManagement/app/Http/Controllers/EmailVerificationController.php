@@ -15,14 +15,9 @@ class EmailVerificationController extends Controller
 
     public function verify(VerifyEmailRequest $request): JsonResponse
     {
-        $user = $this->authService->verifyEmail(
-            $request->user()->email,
-            $request->validated('otp'),
-        );
-
+       $this->authService->verifyEmail($request->user()->email,$request->validated('otp'));
         return response()->json([
             'message' => 'Email verified successfully.',
-            'user' => new UserResource($user->load('workspaces')),
         ]);
     }
 

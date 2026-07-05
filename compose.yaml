@@ -12,6 +12,7 @@ services:
       - artmes_storage_volume:/var/www/html/storage
       - artmes_vendor_volume:/var/www/html/vendor
       - artmes_bootstrap_cache_volume:/var/www/html/bootstrap/cache
+      - ./docker/php/opcache-dev.ini:/usr/local/etc/php/conf.d/zz-opcache.ini:ro
     env_file:
       - .env
     environment:

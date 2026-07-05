@@ -15,7 +15,6 @@ return new class extends Migration
             $table->foreignId('field_id')->constrained('fields')->cascadeOnDelete();
             $table->text('value')->nullable();
             $table->timestamps();
-
             $table->index('workspace_id');
             $table->unique(['lead_id', 'field_id']);
         });
