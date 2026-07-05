@@ -48,6 +48,11 @@ class FieldOptionService
         $this->fieldOptionRepository->delete($option);
     }
 
+    public function insertMany(array $rows): void
+    {
+        $this->fieldOptionRepository->insertMany($rows);
+    }
+
     public function sync(Field $field, array $options): void
     {
         $this->fieldOptionRepository->replaceForField($field, $options);

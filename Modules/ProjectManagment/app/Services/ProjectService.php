@@ -3,6 +3,7 @@
 namespace Modules\ProjectManagment\Services;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Modules\ProjectManagment\Models\Project;
 use Modules\ProjectManagment\Repositories\FormRepository;
@@ -15,6 +16,7 @@ class ProjectService
         private ProjectRepository $projectRepository,
         private FormRepository $formRepository,
         private StageRepository $stageRepository,
+        private FieldService $fieldService,
     ) {}
 
     public function filter(array $filters): Collection
@@ -30,9 +32,14 @@ class ProjectService
     public function create(array $data): Project
     {
         return DB::transaction(function () use ($data) {
+            $fields = Arr::pull($data, 'fields', []);
+
             $project = $this->projectRepository->create($data);
-            $this->formRepository->create(['project_id' => $project->id]);
+
+            $form = $this->formRepository->create(['project_id' => $project->id]);
             $this->stageRepository->create(['project_id' => $project->id, 'name' => 'drafted', 'sort_order' => 1]);
+
+            $this->fieldService->createMany($form, $fields);
 
             return $project;
         });

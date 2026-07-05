@@ -26,6 +26,18 @@ class FieldRepository
         return $this->field->create($data);
     }
 
+    public function insertMany(array $rows): void
+    {
+        $this->field->insert($rows);
+    }
+
+    public function forForm(int $formId): Collection
+    {
+        return $this->field->where('form_id', $formId)
+            ->orderBy('id')
+            ->get();
+    }
+
     public function update(Field $field, array $data): Field
     {
         $field->update($data);

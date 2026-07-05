@@ -32,6 +32,50 @@ class FieldService
         return $this->findForForm($form, $fieldId)->load('options');
     }
 
+    public function createMany(Form $form, array $fields): void
+    {
+        $now = now();
+        $rows = [];
+
+        foreach (array_values($fields) as $index => $field) {
+            $rows[] = [
+                'workspace_id' => $form->workspace_id,
+                'form_id' => $form->id,
+                'label' => $field['label'],
+                'type' => $field['type'],
+                'is_required' => $field['is_required'] ?? false,
+                'sort_order' => $field['sort_order'] ?? $index + 1,
+                'config' => isset($field['config']) ? json_encode($field['config']) : null,
+                'default_value' => $field['default_value'] ?? null,
+                'is_title' => $field['is_title'] ?? false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        $this->fieldRepository->insertMany($rows);
+
+        $optionRows = [];
+
+        foreach ($this->fieldRepository->forForm($form->id)->values() as $index => $field) {
+            foreach (array_values($fields[$index]['options'] ?? []) as $optionIndex => $option) {
+                $optionRows[] = [
+                    'workspace_id' => $form->workspace_id,
+                    'field_id' => $field->id,
+                    'label' => $option['label'],
+                    'value' => $option['value'],
+                    'sort_order' => $optionIndex + 1,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+        }
+
+        if ($optionRows !== []) {
+            $this->fieldOptionService->insertMany($optionRows);
+        }
+    }
+
     public function create(int $projectId, array $data): Field
     {
         $form = $this->formService->findOrCreate($projectId);

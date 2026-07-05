@@ -19,11 +19,12 @@ class FormController extends Controller
         ]);
     }
 
-    public function update(UpdateFormRequest $request, int $project): JsonResponse
+    public function upsert(UpdateFormRequest $request, int $project): JsonResponse
     {
-        $form = $this->formService->update($project, $request->validated());
+        $form = $this->formService->upsert($project, $request->validated());
+
         return response()->json([
-            'message' => 'Form updated successfully.',
+            'message' => 'Form saved successfully.',
             'data' => new FormResource($form),
         ]);
     }

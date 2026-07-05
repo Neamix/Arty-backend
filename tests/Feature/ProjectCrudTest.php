@@ -56,6 +56,7 @@ it('creates a project assigned to the user workspace', function () {
 
     $response = $this->postJson('/api/v1/projects', [
         'title' => 'New Project',
+        'fields' => [['label' => 'Name', 'type' => 'text']],
     ]);
 
     $response->assertCreated()->assertJsonPath('data.title', 'New Project');
@@ -66,6 +67,46 @@ it('creates a project assigned to the user workspace', function () {
     ]);
 });
 
+it('rejects creating a project without form fields', function () {
+    actingUserWithWorkspace();
+
+    $this->postJson('/api/v1/projects', ['title' => 'No Fields'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['fields']);
+});
+
+it('creates option records for choice fields on project creation', function () {
+    [$user, $workspace] = actingUserWithWorkspace();
+
+    $this->postJson('/api/v1/projects', [
+        'title' => 'With Choices',
+        'fields' => [
+            [
+                'label' => 'Interests',
+                'type' => 'checkbox',
+                'options' => [
+                    ['label' => 'Sports', 'value' => 'sports'],
+                    ['label' => 'Music', 'value' => 'music'],
+                ],
+            ],
+        ],
+    ])->assertCreated();
+
+    $this->assertDatabaseHas('fields', ['label' => 'Interests', 'type' => 'checkbox']);
+    $this->assertDatabaseHas('field_options', ['label' => 'Sports', 'value' => 'sports']);
+    $this->assertDatabaseHas('field_options', ['label' => 'Music', 'value' => 'music']);
+});
+
+it('rejects a choice field without options on project creation', function () {
+    actingUserWithWorkspace();
+
+    $this->postJson('/api/v1/projects', [
+        'title' => 'Broken Choices',
+        'fields' => [['label' => 'Interests', 'type' => 'checkbox']],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['fields.0.options']);
+});
+
 it('ignores a client supplied workspace_id and uses the user workspace', function () {
     [$user, $workspace] = actingUserWithWorkspace();
 
@@ -74,6 +115,7 @@ it('ignores a client supplied workspace_id and uses the user workspace', functio
     $this->postJson('/api/v1/projects', [
         'title' => 'Forced',
         'workspace_id' => $otherWorkspace->id,
+        'fields' => [['label' => 'Name', 'type' => 'text']],
     ])->assertCreated();
 
     $this->assertDatabaseHas('projects', [

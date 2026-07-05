@@ -27,7 +27,7 @@ class StoreFieldRequest extends FormRequest
             'config' => ['nullable', 'array'],
             'default_value' => ['nullable', 'string', 'max:255', 'required_if:is_title,true'],
             'is_title' => ['boolean'],
-            'options' => ['required_if:type,'.FieldType::Select->value, 'array', 'min:1'],
+            'options' => ['required_if:type,select,checkbox', 'array', 'min:1'],
             'options.*.label' => ['required_with:options', 'string', 'max:255'],
             'options.*.value' => ['required_with:options', 'string', 'max:255'],
         ];

@@ -23,10 +23,10 @@ class FormService
         return $this->formRepository->firstOrCreateForProject($projectId);
     }
 
-    public function update(int $projectId, array $data): Form
+    public function upsert(int $projectId, array $data): Form
     {
-        $form = $this->find($projectId);
+        $project = $this->projectRepository->find($projectId);
 
-        return $this->formRepository->update($form, $data);
+        return $this->formRepository->updateOrCreateForProject($project->id, $data);
     }
 }

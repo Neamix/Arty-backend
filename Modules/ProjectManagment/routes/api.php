@@ -23,8 +23,8 @@ Route::middleware(['auth:api', 'verified'])->prefix('v1')->group(function () {
     Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
 
     Route::get('projects/{project}/form', [FormController::class, 'show'])->name('projects.form.show');
-    Route::put('projects/{project}/form', [FormController::class, 'update'])->name('projects.form.update');
-    Route::patch('projects/{project}/form', [FormController::class, 'update']);
+    Route::put('projects/{project}/form', [FormController::class, 'upsert'])->name('projects.form.upsert');
+    Route::patch('projects/{project}/form', [FormController::class, 'upsert']);
 
     Route::get('projects/{project}/stages', [StageController::class, 'index'])->name('projects.stages.index');
     Route::post('projects/{project}/stages', [StageController::class, 'store'])->name('projects.stages.store');

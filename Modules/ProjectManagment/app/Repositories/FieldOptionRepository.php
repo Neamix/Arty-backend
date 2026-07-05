@@ -28,6 +28,11 @@ class FieldOptionRepository
         return $this->fieldOption->create($data);
     }
 
+    public function insertMany(array $rows): void
+    {
+        $this->fieldOption->insert($rows);
+    }
+
     public function update(FieldOption $option, array $data): FieldOption
     {
         $option->update($data);

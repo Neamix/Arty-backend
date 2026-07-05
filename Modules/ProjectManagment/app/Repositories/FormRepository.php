@@ -13,20 +13,18 @@ class FormRepository
         return $this->form->findOrFail($id);
     }
 
-    public function firstOrCreateForProject(int $projectId): Form
-    {
-        return $this->form->firstOrCreate(['project_id' => $projectId]);
-    }
-
     public function create(array $data): Form
     {
         return $this->form->create($data);
     }
 
-    public function update(Form $form, array $data): Form
+    public function firstOrCreateForProject(int $projectId): Form
     {
-        $form->update($data);
+        return $this->form->firstOrCreate(['project_id' => $projectId]);
+    }
 
-        return $form->refresh();
+    public function updateOrCreateForProject(int $projectId, array $data): Form
+    {
+        return $this->form->updateOrCreate(['project_id' => $projectId], $data);
     }
 }
