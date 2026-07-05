@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd /var/www/html
 
-composer dump-autoload --optimize --no-dev
+composer dump-autoload --optimize
 
 php artisan optimize:clear --no-interaction || true
 

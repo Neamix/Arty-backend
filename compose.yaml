@@ -11,6 +11,7 @@ services:
       - ./:/var/www/html
       - artmes_storage_volume:/var/www/html/storage
       - artmes_vendor_volume:/var/www/html/vendor
+      - artmes_bootstrap_cache_volume:/var/www/html/bootstrap/cache
     env_file:
       - .env
     environment:
@@ -36,6 +37,7 @@ services:
       - ./:/var/www/html
       - artmes_storage_volume:/var/www/html/storage
       - artmes_vendor_volume:/var/www/html/vendor
+      - artmes_bootstrap_cache_volume:/var/www/html/bootstrap/cache
 
   queue:
     image: artmes-api-image
@@ -53,6 +55,7 @@ services:
       - ./:/var/www/html
       - artmes_storage_volume:/var/www/html/storage
       - artmes_vendor_volume:/var/www/html/vendor
+      - artmes_bootstrap_cache_volume:/var/www/html/bootstrap/cache
 
   mysql:
     image: mysql:8.0
@@ -88,4 +91,5 @@ services:
 volumes:
   artmes_storage_volume:
   artmes_vendor_volume:
+  artmes_bootstrap_cache_volume:
   artmes_mysql_volume:

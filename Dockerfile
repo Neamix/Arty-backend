@@ -17,6 +17,8 @@ FROM node:22-alpine AS assets
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
+COPY vite.config.js ./
+COPY resources/ resources/
 RUN npm run build
 
 FROM php:8.4-fpm-alpine AS runtime
