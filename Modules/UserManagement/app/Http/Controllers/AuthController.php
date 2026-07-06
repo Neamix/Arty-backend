@@ -18,7 +18,7 @@ class AuthController extends Controller
     {
         $result = $this->authService->register($request->validated());
 
-        return response()->json([
+        return $this->ok([
             'message' => 'Registration successful.',
             'user' => new UserResource($result['user']),
             'token' => $result['token'],
@@ -29,7 +29,7 @@ class AuthController extends Controller
     {
         $result = $this->authService->login($request->validated());
 
-        return response()->json([
+        return $this->ok([
             'message' => 'Login successful.',
             'user' => new UserResource($result['user']),
             'token' => $result['token'],
@@ -38,7 +38,7 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json([
+        return $this->ok([
             'user' => new UserResource($request->user()->load('workspaces')),
         ]);
     }
@@ -47,8 +47,6 @@ class AuthController extends Controller
     {
         $this->authService->logout($request->user());
 
-        return response()->json([
-            'message' => 'Logged out.',
-        ]);
+        return $this->ok(['message' => 'Logged out.']);
     }
 }

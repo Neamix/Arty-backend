@@ -1,22 +1,20 @@
 @php
-    use Modules\UserManagement\Enums\OtpUsage;
-
     $copy = match ($usage) {
-        OtpUsage::PasswordReset => [
+        'password_reset' => [
             'eyebrow' => 'Account security',
             'title' => 'Reset your password',
             'heroSub' => 'Use the verification code below to set a new password. It keeps your pipeline — and every lead in it — yours alone.',
             'intro' => 'We received a request to reset your password. Enter this code in the open tab to continue.',
             'note' => 'You can safely ignore this email — your password won’t change until someone enters the code above.',
         ],
-        OtpUsage::LoginVerification => [
+        'login_verification' => [
             'eyebrow' => 'Login verification',
             'title' => 'Verify your login',
             'heroSub' => 'Use the verification code below to confirm it’s really you signing in.',
             'intro' => 'Enter this code in the open tab to finish signing in.',
             'note' => 'If you didn’t try to sign in, you can safely ignore this email.',
         ],
-        OtpUsage::EmailVerification => [
+        'email_verification' => [
             'eyebrow' => 'Email verification',
             'title' => 'Verify your email',
             'heroSub' => 'Use the verification code below to confirm your email and finish setting up your Artmes account.',

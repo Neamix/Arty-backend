@@ -4,8 +4,10 @@ namespace Modules\UserManagement\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Modules\UserManagement\Events\OtpRequested;
+use Modules\UserManagement\Events\UserRegistered;
 use Modules\UserManagement\Events\WorkspaceInvitationCreated;
 use Modules\UserManagement\Listeners\SendOtpListener;
+use Modules\UserManagement\Listeners\SendWelcomeEmailListener;
 use Modules\UserManagement\Listeners\SendWorkspaceInvitationListener;
 
 class EventServiceProvider extends ServiceProvider
@@ -19,6 +21,9 @@ class EventServiceProvider extends ServiceProvider
         OtpRequested::class => [
             SendOtpListener::class,
         ],
+        UserRegistered::class => [
+            SendWelcomeEmailListener::class,
+        ],
         WorkspaceInvitationCreated::class => [
             SendWorkspaceInvitationListener::class,
         ],
@@ -29,10 +34,5 @@ class EventServiceProvider extends ServiceProvider
      *
      * @var bool
      */
-    protected static $shouldDiscoverEvents = true;
-
-    /**
-     * Configure the proper event listeners for email verification.
-     */
-    protected function configureEmailVerification(): void {}
+    protected static $shouldDiscoverEvents = false;
 }

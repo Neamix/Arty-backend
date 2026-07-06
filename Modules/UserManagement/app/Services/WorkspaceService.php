@@ -16,11 +16,13 @@ class WorkspaceService
     ) {}
 
     public function createForOwner(User $owner, ?string $name = null): Workspace
-    {        
+    {
+        $name = $name ?: "{$owner->name}'s Workspace";
+
         $workspace = $this->workspaceRepository->create([
             'owner_id' => $owner->id,
             'name' => $name,
-            'slug' => $name .'@'.uniqid($owner->id),
+            'slug' => Str::slug($name).'-'.uniqid($owner->id),
         ]);
 
         $this->workspaceMemberRepository->create([

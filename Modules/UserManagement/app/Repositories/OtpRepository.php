@@ -3,7 +3,6 @@
 namespace Modules\UserManagement\Repositories;
 
 use Illuminate\Support\Carbon;
-use Modules\UserManagement\Enums\OtpUsage;
 use Modules\UserManagement\Models\Otp;
 
 class OtpRepository
@@ -15,21 +14,21 @@ class OtpRepository
         return $this->otp->newQuery()->create($attributes);
     }
 
-    public function latestUnverifiedFor(string $email, OtpUsage $usage): ?Otp
+    public function latestUnverifiedFor(string $email, string $usage): ?Otp
     {
         return $this->otp->newQuery()
             ->where('email', $email)
-            ->where('usage', $usage->value)
+            ->where('usage', $usage)
             ->whereNull('verified_at')
             ->latest('id')
             ->first();
     }
 
-    public function deleteUnverifiedFor(string $email, OtpUsage $usage): int
+    public function deleteUnverifiedFor(string $email, string $usage): int
     {
         return $this->otp->newQuery()
             ->where('email', $email)
-            ->where('usage', $usage->value)
+            ->where('usage', $usage)
             ->whereNull('verified_at')
             ->delete();
     }
@@ -44,21 +43,21 @@ class OtpRepository
         return $otp->forceFill(['attempts' => $otp->attempts + 1])->save();
     }
 
-    public function findVerifiedFor(string $email, OtpUsage $usage): ?Otp
+    public function findVerifiedFor(string $email, string $usage): ?Otp
     {
         return $this->otp->newQuery()
             ->where('email', $email)
-            ->where('usage', $usage->value)
+            ->where('usage', $usage)
             ->whereNotNull('verified_at')
             ->latest('id')
             ->first();
     }
 
-    public function deleteFor(string $email, OtpUsage $usage): int
+    public function deleteFor(string $email, string $usage): int
     {
         return $this->otp->newQuery()
             ->where('email', $email)
-            ->where('usage', $usage->value)
+            ->where('usage', $usage)
             ->delete();
     }
 }

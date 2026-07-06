@@ -3,7 +3,6 @@
 namespace Modules\UserManagement\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
-use Modules\UserManagement\Enums\OtpUsage;
 
 class OtpRequested
 {
@@ -11,6 +10,6 @@ class OtpRequested
 
     public function __construct(
         public string $email,
-        public OtpUsage $usage,
+        public string $usage,
     ) {}
 }

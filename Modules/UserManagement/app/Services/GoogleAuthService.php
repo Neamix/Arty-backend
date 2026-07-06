@@ -10,7 +10,6 @@ class GoogleAuthService
 {
     public function __construct(
         private UserRepository $userRepository,
-        private WorkspaceService $workspaceService,
         private AuthService $authService,
     ) {}
 
@@ -26,40 +25,33 @@ class GoogleAuthService
 
     public function resolveOrCreate(array $googleUser): array
     {
-        $existing = $this->userRepository->findByGoogleId($googleUser['google_id'])
+        $user = $this->userRepository->findByGoogleId($googleUser['google_id'])
             ?? $this->userRepository->findByEmail($googleUser['email']);
+        $created = ! $user;
 
-        if ($existing) {
-            if (! $existing->google_id) {
-                $this->userRepository->linkGoogle($existing, $googleUser['google_id'], $googleUser['avatar']);
-            }
-
-            return [
-                'user' => $existing->refresh()->load('workspaces'),
-                'token' => $this->authService->issueToken($existing),
-                'created' => false,
-            ];
+        if (! $user) {
+            $user = $this->authService->saveNewUser([
+                'name' => $googleUser['name'],
+                'email' => $googleUser['email'],
+                'password' => str()->random(32),
+            ]);
+            $this->userRepository->markEmailVerified($user);
         }
 
-        $user = $this->authService->saveNewUser([
-            'name' => $googleUser['name'],
-            'email' => $googleUser['email'],
-            'password' => str()->random(32),
-            'workspace_name' => null,
-        ]);
-
-        $this->userRepository->linkGoogle($user, $googleUser['google_id'], $googleUser['avatar']);
-        $this->userRepository->markEmailVerified($user);
+        if (! $user->google_id) {
+            $this->userRepository->linkGoogle($user, $googleUser['google_id'], $googleUser['avatar']);
+        }
 
         return [
             'user' => $user->refresh()->load('workspaces'),
             'token' => $this->authService->issueToken($user),
-            'created' => true,
+            'created' => $created,
         ];
     }
 
     private function normalizeSocialite(SocialiteUser $user): array
     {
+        
         return [
             'google_id' => $user->getId(),
             'email' => $user->getEmail(),

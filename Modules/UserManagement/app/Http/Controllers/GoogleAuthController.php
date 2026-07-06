@@ -13,7 +13,7 @@ class GoogleAuthController extends Controller
 
     public function redirect(): JsonResponse
     {
-        return response()->json([
+        return $this->ok([
             'redirect_url' => $this->googleAuthService->getRedirectUrl(),
         ]);
     }
@@ -22,11 +22,10 @@ class GoogleAuthController extends Controller
     {
         $result = $this->googleAuthService->handleCallback();
 
-        return response()->json([
+        return $this->ok([
             'message' => $result['created'] ? 'Account created via Google.' : 'Logged in via Google.',
             'user' => new UserResource($result['user']),
             'token' => $result['token'],
-            'token_type' => 'Bearer',
             'created' => $result['created'],
         ], $result['created'] ? 201 : 200);
     }

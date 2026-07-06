@@ -8,7 +8,6 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use Modules\UserManagement\Enums\OtpUsage;
 
 class OtpMail extends Mailable implements ShouldQueue
 {
@@ -16,7 +15,7 @@ class OtpMail extends Mailable implements ShouldQueue
 
     public function __construct(
         public string $otp,
-        public OtpUsage $usage,
+        public string $usage,
         public int $expiresInMinutes,
     ) {}
 
@@ -24,9 +23,9 @@ class OtpMail extends Mailable implements ShouldQueue
     {
         return new Envelope(
             subject: match ($this->usage) {
-                OtpUsage::PasswordReset => 'Your password reset code',
-                OtpUsage::EmailVerification => 'Verify your email',
-                OtpUsage::LoginVerification => 'Your login verification code',
+                'password_reset' => 'Your password reset code',
+                'email_verification' => 'Verify your email',
+                'login_verification' => 'Your login verification code',
             },
         );
     }

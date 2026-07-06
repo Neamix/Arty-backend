@@ -4,7 +4,6 @@ namespace Modules\UserManagement\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
-use Modules\UserManagement\Enums\OtpUsage;
 use Modules\UserManagement\Events\OtpRequested;
 use Modules\UserManagement\Http\Requests\ForgotPasswordRequest;
 use Modules\UserManagement\Http\Requests\ResetPasswordRequest;
@@ -22,11 +21,9 @@ class ForgotPasswordController extends Controller
 
     public function sendOtp(ForgotPasswordRequest $request): JsonResponse
     {
-        OtpRequested::dispatch($request->validated('email'), OtpUsage::PasswordReset);
+        OtpRequested::dispatch($request->validated('email'), 'password_reset');
 
-        return response()->json([
-            'message' => 'Verification code sent to your email.',
-        ]);
+        return $this->ok(['message' => 'Verification code sent to your email.']);
     }
 
     public function verifyOtp(VerifyOtpRequest $request): JsonResponse
@@ -34,19 +31,17 @@ class ForgotPasswordController extends Controller
         $this->otpService->verify(
             $request->validated('email'),
             $request->validated('otp'),
-            OtpUsage::from($request->validated('usage')),
+            'password_reset',
         );
 
-        return response()->json([
-            'message' => 'Code verified. You may now reset your password.',
-        ]);
+        return $this->ok(['message' => 'Code verified. You may now reset your password.']);
     }
 
     public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
         $user = $this->authService->resetPassword($request->validated());
 
-        return response()->json([
+        return $this->ok([
             'message' => 'Password reset successfully.',
             'user' => new UserResource($user),
         ]);

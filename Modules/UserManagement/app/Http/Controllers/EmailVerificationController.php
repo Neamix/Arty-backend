@@ -15,18 +15,15 @@ class EmailVerificationController extends Controller
 
     public function verify(VerifyEmailRequest $request): JsonResponse
     {
-       $this->authService->verifyEmail($request->user()->email,$request->validated('otp'));
-        return response()->json([
-            'message' => 'Email verified successfully.',
-        ]);
+        $this->authService->verifyEmail($request->user()->email, $request->validated('otp'));
+
+        return $this->ok(['message' => 'Email verified successfully.']);
     }
 
     public function resend(ResendEmailVerificationRequest $request): JsonResponse
     {
         $this->authService->resendEmailVerification($request->user()->email);
 
-        return response()->json([
-            'message' => 'Verification code sent to your email.',
-        ]);
+        return $this->ok(['message' => 'Verification code sent to your email.']);
     }
 }

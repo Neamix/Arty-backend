@@ -12,6 +12,7 @@ use Modules\UserManagement\Http\Controllers\WorkspaceMemberController;
 
 Route::prefix('v1/auth')->name('auth.')->group(function () {
     Route::post('register', [AuthController::class, 'register'])
+        ->middleware('throttle:10,1')
         ->name('register');
 
     Route::post('login', [AuthController::class, 'login'])
