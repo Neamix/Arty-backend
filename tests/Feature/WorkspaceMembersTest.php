@@ -20,7 +20,7 @@ function actingWorkspaceOwner(): array
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['owner_id' => $user->id]);
 
-    test()->actingAs($user, 'api');
+    test()->actingAs($user, 'api')->withHeader('X-Workspace-Slug', $workspace->slug);
 
     WorkspaceMember::create([
         'workspace_id' => $workspace->id,

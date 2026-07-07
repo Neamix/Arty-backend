@@ -5,6 +5,7 @@ namespace Modules\UserManagement\Http\Requests;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Context;
 use Modules\UserManagement\Repositories\WorkspaceMemberRepository;
 
 class WorkspaceOwnerRequest extends FormRequest
@@ -25,11 +26,9 @@ class WorkspaceOwnerRequest extends FormRequest
         return [];
     }
 
-    private ?int $cachedWorkspaceId = null;
-
     protected function workspaceId(): ?int
     {
-        return $this->cachedWorkspaceId ??= $this->user()?->workspaces()->value('workspaces.id');
+        return Context::getHidden('active_workspace_id');
     }
 
     protected function failedAuthorization(): void

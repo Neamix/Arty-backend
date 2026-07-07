@@ -9,7 +9,7 @@ use Modules\ProjectManagment\Http\Controllers\LeadController;
 use Modules\ProjectManagment\Http\Controllers\ProjectController;
 use Modules\ProjectManagment\Http\Controllers\StageController;
 
-Route::middleware(['auth:api', 'verified'])->prefix('v1')->group(function () {
+Route::middleware('workspace')->prefix('v1')->group(function () {
     Route::get('projects/{project}/board', [BoardController::class, 'show'])->name('projects.board.show');
     Route::get('projects/{project}/kanban', [BoardController::class, 'kanban'])->name('projects.kanban.show');
     Route::get('projects/{project}/sheet', [BoardController::class, 'sheet'])->name('projects.sheet.show');
