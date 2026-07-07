@@ -2,13 +2,15 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Modules\ProjectManagement\Models\Lead;
-use Modules\ProjectManagement\Models\Project;
-use Modules\ProjectManagement\Models\Stage;
-use Modules\ProjectManagement\Repositories\LeadRepository;
-use Modules\ProjectManagement\Services\LeadService;
+use Modules\ProjectManagment\Models\Lead;
+use Modules\ProjectManagment\Models\Project;
+use Modules\ProjectManagment\Models\Stage;
+use Modules\ProjectManagment\Repositories\LeadRepository;
+use Modules\ProjectManagment\Services\LeadService;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => $this->markTestSkipped('Lead ordering feature removed: LeadService::move and LeadRepository::nextSortOrder no longer exist.'));
 
 function makeStage(): Stage
 {
