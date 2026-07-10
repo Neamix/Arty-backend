@@ -34,7 +34,7 @@ class LeadController extends Controller
         ], 201);
     }
 
-    public function show(Lead $lead): JsonResponse
+    public function show(ShowLeadRequest $request, Project $project, Lead $lead): JsonResponse
     {
         return response()->json([
             'data' => $this->leadService->find($lead),
