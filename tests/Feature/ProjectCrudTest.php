@@ -245,7 +245,7 @@ it('deletes an owned project', function () {
 
     $this->deleteJson("/api/v1/projects/{$project->id}")->assertOk();
 
-    $this->assertDatabaseMissing('projects', ['id' => $project->id]);
+    $this->assertSoftDeleted('projects', ['id' => $project->id]);
 });
 
 it('requires authentication', function () {

@@ -41,7 +41,7 @@ class FieldOptionService
 
     public function delete(FieldOption $option): void
     {
-        $this->fieldOptionRepository->delete($option);
+        $this->fieldOptionRepository->deactivate($option);
     }
 
     public function insertMany(array $rows): void

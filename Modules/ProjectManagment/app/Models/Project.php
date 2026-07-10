@@ -9,12 +9,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\ProjectManagment\Observers\FormCacheObserver;
 
 #[ObservedBy(FormCacheObserver::class)]
 class Project extends Model
 {
     use BelongsToWorkspace;
+    use SoftDeletes;
 
     protected $fillable = [
         'workspace_id',

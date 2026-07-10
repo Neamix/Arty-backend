@@ -40,9 +40,9 @@ class FieldOptionRepository
         return $option->refresh();
     }
 
-    public function delete(FieldOption $option): void
+    public function deactivate(FieldOption $option): void
     {
-        $option->delete();
+        $option->update(['is_active' => false]);
     }
 
     public function nextSortOrder(int $fieldId): int
