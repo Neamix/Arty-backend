@@ -107,7 +107,7 @@ it('paginates sheet rows forty at a time with has_more', function () {
         ->assertJsonPath('data.has_more', true);
 });
 
-it('returns only Monday through Sunday leads in due date order', function () {
+it('returns only leads inside the exact inclusive date range in due date order', function () {
     $workspace = actingProjectModeUserWithWorkspace();
     [$project] = createProjectModeLeadFixture($workspace, '2026-07-05 23:59:59');
 
@@ -117,21 +117,48 @@ it('returns only Monday through Sunday leads in due date order', function () {
         'due_date' => Carbon::parse('2026-07-06 00:00:00'),
     ]);
 
-    $this->getJson("/api/v1/projects/{$project->id}/calendar?week_start=2026-06-29")
+    $this->getJson("/api/v1/projects/{$project->id}/calendar?start_date=2026-06-29&end_date=2026-07-05")
         ->assertOk()
         ->assertJsonPath('data.mode', 'calendar')
-        ->assertJsonPath('data.week.starts_at', '2026-06-29')
-        ->assertJsonPath('data.week.ends_at', '2026-07-05')
+        ->assertJsonPath('data.range.start_date', '2026-06-29')
+        ->assertJsonPath('data.range.end_date', '2026-07-05')
         ->assertJsonCount(1, 'data.leads.data');
 });
 
-it('requires a target week for calendar mode', function () {
+it('requires both calendar dates', function () {
     $workspace = actingProjectModeUserWithWorkspace();
     [$project] = createProjectModeLeadFixture($workspace);
 
     $this->getJson("/api/v1/projects/{$project->id}/calendar")
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['week_start']);
+        ->assertJsonValidationErrors(['start_date', 'end_date']);
+
+    $this->getJson("/api/v1/projects/{$project->id}/calendar?start_date=2026-06-29")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['end_date']);
+});
+
+it('rejects an end date before the start date', function () {
+    $workspace = actingProjectModeUserWithWorkspace();
+    [$project] = createProjectModeLeadFixture($workspace);
+
+    $this->getJson("/api/v1/projects/{$project->id}/calendar?start_date=2026-07-05&end_date=2026-07-01")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['end_date']);
+});
+
+it('uses the supplied range exactly without extending it to a week', function () {
+    $workspace = actingProjectModeUserWithWorkspace();
+    // Lead due Wednesday; requested range covers Monday-Tuesday only.
+    [$project] = createProjectModeLeadFixture($workspace, '2026-07-01 12:00:00');
+
+    $this->getJson("/api/v1/projects/{$project->id}/calendar?start_date=2026-06-29&end_date=2026-06-30")
+        ->assertOk()
+        ->assertJsonCount(0, 'data.leads.data');
+
+    $this->getJson("/api/v1/projects/{$project->id}/calendar?start_date=2026-07-01&end_date=2026-07-01")
+        ->assertOk()
+        ->assertJsonCount(1, 'data.leads.data');
 });
 
 it('hides project mode data from other workspaces', function () {
@@ -140,5 +167,5 @@ it('hides project mode data from other workspaces', function () {
     [$foreignProject] = createProjectModeLeadFixture($otherWorkspace);
 
     $this->getJson("/api/v1/projects/{$foreignProject->id}/sheet")->assertNotFound();
-    $this->getJson("/api/v1/projects/{$foreignProject->id}/calendar?week_start=2026-06-29")->assertNotFound();
+    $this->getJson("/api/v1/projects/{$foreignProject->id}/calendar?start_date=2026-06-29&end_date=2026-07-05")->assertNotFound();
 });

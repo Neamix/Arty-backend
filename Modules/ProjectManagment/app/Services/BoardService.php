@@ -39,28 +39,27 @@ class BoardService
         ];
     }
 
-    public function calendar(int $projectId, ?string $targetWeek): array
+    public function calendar(int $projectId, string $startDate, string $endDate): array
     {
         $project = $this->projectRepository->find($projectId);
         $this->formService->findOrCreate($project->id);
 
         $form = $this->formCache->get($project->id);
-        $targetDate = new DateTimeImmutable($targetWeek ?? 'now');
-        $weekStart = $targetDate->modify('monday this week')->setTime(0, 0);
-        $weekEnd = $weekStart->modify('sunday this week')->setTime(23, 59, 59);
+        $rangeStart = (new DateTimeImmutable($startDate))->setTime(0, 0);
+        $rangeEnd = (new DateTimeImmutable($endDate))->setTime(23, 59, 59);
         $leads = $this->leadRepository->filter(filters: [
             'project_id' => $project->id,
-            'due_from' => $weekStart,
-            'due_to' => $weekEnd,
+            'due_from' => $rangeStart,
+            'due_to' => $rangeEnd,
             'sort' => 'due_date',
         ], perPage: 40);
 
         return [
             'mode' => 'calendar',
             'form' => $form,
-            'week' => [
-                'starts_at' => $weekStart->format('Y-m-d'),
-                'ends_at' => $weekEnd->format('Y-m-d'),
+            'range' => [
+                'start_date' => $rangeStart->format('Y-m-d'),
+                'end_date' => $rangeEnd->format('Y-m-d'),
             ],
             'leads' => $this->leadCache->page($leads),
             'has_more' => $leads->hasMorePages(),

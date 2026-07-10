@@ -69,6 +69,11 @@ class Lead extends Model
         return $this->hasMany(LeadAnswer::class);
     }
 
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
     public function title(): string
     {
         $titleAnswer = $this->answers->first(fn (LeadAnswer $answer) => $answer->field->is_title);

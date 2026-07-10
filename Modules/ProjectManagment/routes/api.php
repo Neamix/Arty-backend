@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\ProjectManagment\Http\Controllers\BoardController;
+use Modules\ProjectManagment\Http\Controllers\CommentController;
 use Modules\ProjectManagment\Http\Controllers\FieldController;
 use Modules\ProjectManagment\Http\Controllers\FieldOptionController;
 use Modules\ProjectManagment\Http\Controllers\FormController;
@@ -22,6 +23,7 @@ Route::middleware('workspace')->prefix('v1')->scopeBindings()->group(function ()
         Route::get('projects/{project}/form', [FormController::class, 'show'])->name('projects.form.show');
         Route::get('projects/{project}/leads', [LeadController::class, 'index'])->name('projects.leads.index');
         Route::get('projects/{project}/leads/{lead}', [LeadController::class, 'show'])->name('projects.leads.show');
+        Route::get('projects/{project}/leads/{lead}/comments', [CommentController::class, 'index'])->name('projects.leads.comments.index');
         Route::get('projects/{project}/fields', [FieldController::class, 'index'])->name('projects.fields.index');
         Route::get('projects/{project}/fields/{field}', [FieldController::class, 'show'])->name('projects.fields.show');
         Route::get('projects/{project}/fields/{field}/options', [FieldOptionController::class, 'index'])->name('projects.fields.options.index');
@@ -32,6 +34,7 @@ Route::middleware('workspace')->prefix('v1')->scopeBindings()->group(function ()
         Route::post('projects/{project}/leads', [LeadController::class, 'store'])->name('projects.leads.store');
         Route::put('projects/{project}/leads/{lead}', [LeadController::class, 'update'])->name('projects.leads.update');
         Route::patch('projects/{project}/leads/{lead}', [LeadController::class, 'update'])->name('projects.leads.patch');
+        Route::post('projects/{project}/leads/{lead}/comments', [CommentController::class, 'store'])->name('projects.leads.comments.store');
     });
 
     Route::middleware('project.role:admin')->group(function () {

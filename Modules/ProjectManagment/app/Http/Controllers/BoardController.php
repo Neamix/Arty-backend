@@ -24,7 +24,8 @@ class BoardController extends Controller
         return response()->json([
             'data' => $this->boardService->calendar(
                 $project->id,
-                $request->validated('week_start'),
+                $request->validated('start_date'),
+                $request->validated('end_date'),
             ),
         ]);
     }

@@ -18,8 +18,13 @@ class ShowProjectModeRequest extends FormRequest
      */
     public function rules(): array
     {
+        if (! $this->routeIs('api.projects.calendar.show')) {
+            return [];
+        }
+
         return [
-            'week_start' => [Rule::requiredIf($this->routeIs('api.projects.calendar.show')), 'nullable', 'date'],
+            'start_date' => ['required', 'date_format:Y-m-d'],
+            'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
         ];
     }
 }
