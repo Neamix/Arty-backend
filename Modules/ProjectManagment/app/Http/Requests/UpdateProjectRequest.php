@@ -19,6 +19,7 @@ class UpdateProjectRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
             'avatar_name' => ['nullable', 'string', 'max:255'],
         ];
     }

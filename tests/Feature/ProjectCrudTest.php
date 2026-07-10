@@ -63,6 +63,23 @@ it('filters projects by title', function () {
         ->assertJsonPath('data.0.title', 'Apollo');
 });
 
+it('stores the description and creator on project creation', function () {
+    [$user, $workspace] = actingUserWithWorkspace();
+
+    $this->postJson('/api/v1/projects', [
+        'title' => 'Described',
+        'description' => 'A project with context.',
+        'fields' => [validProjectTitleField()],
+    ])->assertCreated()
+        ->assertJsonPath('data.description', 'A project with context.');
+
+    $this->assertDatabaseHas('projects', [
+        'title' => 'Described',
+        'description' => 'A project with context.',
+        'created_by' => $user->id,
+    ]);
+});
+
 it('creates a project assigned to the user workspace', function () {
     [$user, $workspace] = actingUserWithWorkspace();
 

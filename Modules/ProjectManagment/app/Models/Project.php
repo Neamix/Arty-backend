@@ -3,9 +3,11 @@
 namespace Modules\ProjectManagment\Models;
 
 use App\Models\Concerns\BelongsToWorkspace;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -21,12 +23,19 @@ class Project extends Model
     protected $fillable = [
         'workspace_id',
         'title',
+        'description',
         'avatar_name',
+        'created_by',
     ];
 
     public function form(): HasOne
     {
         return $this->hasOne(Form::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function leads(): HasMany

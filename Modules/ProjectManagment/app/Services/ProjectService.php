@@ -4,6 +4,7 @@ namespace Modules\ProjectManagment\Services;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\ProjectManagment\Models\Project;
 use Modules\ProjectManagment\Repositories\FormRepository;
@@ -33,7 +34,7 @@ class ProjectService
         $project = DB::transaction(function () use ($data) {
             $fields = Arr::pull($data, 'fields', []);
 
-            $project = $this->projectRepository->create($data);
+            $project = $this->projectRepository->create([...$data, 'created_by' => Auth::id()]);
 
             $form = $this->formRepository->create(['project_id' => $project->id]);
             $this->fieldService->createMany($form, $fields);
