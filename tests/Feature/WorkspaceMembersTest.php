@@ -32,20 +32,6 @@ function actingWorkspaceOwner(): array
     return [$user, $workspace];
 }
 
-it('creates a workspace role with selected permissions', function () {
-    actingWorkspaceOwner();
-
-    $response = $this->postJson('/api/v1/roles', [
-        'name' => 'Manager',
-        'permissions' => ['projects.view', 'projects.write'],
-    ]);
-
-    $response->assertCreated()
-        ->assertJsonPath('data.name', 'Manager')
-        ->assertJsonPath('data.permissions.0', 'projects.view')
-        ->assertJsonPath('data.permissions.1', 'projects.write');
-});
-
 it('invites a new member with the admin selected role', function () {
     [$owner, $workspace] = actingWorkspaceOwner();
     Event::fake([WorkspaceInvitationCreated::class]);

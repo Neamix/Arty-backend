@@ -13,8 +13,6 @@ it('blocks unverified users from non-auth endpoints', function (string $method, 
 })->with([
     ['GET', '/api/v1/projects'],
     ['GET', '/api/v1/members'],
-    ['GET', '/api/v1/roles'],
-    ['GET', '/api/v1/permissions'],
     ['GET', '/api/v1/activity-logs'],
 ]);
 

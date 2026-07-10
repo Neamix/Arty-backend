@@ -67,13 +67,6 @@ class WorkspaceMemberRepository
             ->exists();
     }
 
-    public function existsForRole(int $roleId): bool
-    {
-        return $this->workspaceMember
-            ->filter(['role_id' => $roleId])
-            ->exists();
-    }
-
     public function isOwner(int $workspaceId, int $userId): bool
     {
         return $this->workspaceMember
