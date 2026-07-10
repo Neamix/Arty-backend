@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Modules\ProjectManagment\Observers\BoardCacheObserver;
+use Modules\ProjectManagment\Observers\FormCacheObserver;
 
-#[ObservedBy(BoardCacheObserver::class)]
+#[ObservedBy(FormCacheObserver::class)]
 class Project extends Model
 {
     use BelongsToWorkspace;
@@ -26,9 +27,14 @@ class Project extends Model
         return $this->hasOne(Form::class);
     }
 
-    public function stages(): HasMany
+    public function leads(): HasMany
     {
-        return $this->hasMany(Stage::class)->orderBy('sort_order');
+        return $this->hasMany(Lead::class);
+    }
+
+    public function fields(): HasManyThrough
+    {
+        return $this->hasManyThrough(Field::class, Form::class, 'project_id', 'form_id');
     }
 
     public function scopeFilter(Builder $query, array $filters): Builder

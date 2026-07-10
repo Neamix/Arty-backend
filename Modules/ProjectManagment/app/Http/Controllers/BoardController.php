@@ -4,43 +4,26 @@ namespace Modules\ProjectManagment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
-use Modules\ProjectManagment\Http\Requests\ShowBoardRequest;
 use Modules\ProjectManagment\Http\Requests\ShowProjectModeRequest;
+use Modules\ProjectManagment\Models\Project;
 use Modules\ProjectManagment\Services\BoardService;
 
 class BoardController extends Controller
 {
     public function __construct(private BoardService $boardService) {}
 
-    public function show(ShowBoardRequest $request): JsonResponse
+    public function sheet(ShowProjectModeRequest $request, Project $project): JsonResponse
     {
         return response()->json([
-            'data' => $this->boardService->show($request->validated('project_id')),
+            'data' => $this->boardService->sheet($project->id),
         ]);
     }
 
-    public function kanban(ShowBoardRequest $request): JsonResponse
-    {
-        return response()->json([
-            'data' => [
-                'mode' => 'kanban',
-                ...$this->boardService->kanban($request->validated('project_id')),
-            ],
-        ]);
-    }
-
-    public function sheet(ShowProjectModeRequest $request): JsonResponse
-    {
-        return response()->json([
-            'data' => $this->boardService->sheet($request->validated('project_id')),
-        ]);
-    }
-
-    public function calendar(ShowProjectModeRequest $request): JsonResponse
+    public function calendar(ShowProjectModeRequest $request, Project $project): JsonResponse
     {
         return response()->json([
             'data' => $this->boardService->calendar(
-                $request->validated('project_id'),
+                $project->id,
                 $request->validated('week_start'),
             ),
         ]);

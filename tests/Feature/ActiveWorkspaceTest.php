@@ -45,7 +45,12 @@ it('assigns new records to the workspace named in the X-Workspace-Slug header', 
     $this->withHeader('X-Workspace-Slug', $second->slug)
         ->postJson('/api/v1/projects', [
             'title' => 'Created In Second',
-            'fields' => [['label' => 'Name', 'type' => 'text']],
+            'fields' => [[
+                'label' => 'Name',
+                'type' => 'text',
+                'is_title' => true,
+                'default_value' => 'Untitled',
+            ]],
         ])->assertCreated();
 
     $this->assertDatabaseHas('projects', [

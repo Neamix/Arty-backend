@@ -1,0 +1,154 @@
+Create a complete project management system for a Laravel backend application where a project is the core container that owns a form and leads, and can be viewed in two board modes (Sheet, Calendar), using clean architecture, caching, and scalable design principles.
+
+Requirements:
+
+1. Project System Features
+
+* Create Project (with initial form fields in one request)
+* List / Show / Update / Delete Project
+* Form management (one form per project)
+* Field management (form fields with types and options)
+* Lead management (leads with form answers, nested under the project)
+* Board modes: Sheet, Calendar
+* Caching for the form and for lead values
+
+2. Domain Model
+
+The project is the main core of the system — everything connects to it:
+
+```
+Workspace
+  └── Project (workspace_id, title, avatar_name)
+        ├── Form (one per project)
+        │     └── Field (label, type, is_required, sort_order, config, default_value, is_title)
+        │           └── FieldOption (for choice-type fields: select, checkbox)
+        └── Lead (due_date)
+              └── LeadAnswer (field_id, value)
+```
+
+* Project → hasOne Form, hasMany Leads
+* Lead → hasMany LeadAnswers (one answer per field)
+* Field → hasMany FieldOptions (ordered by sort_order)
+
+3. Project Creation Flow
+
+* User submits the project title, optional avatar_name, and an initial fields array (minimum 1 field).
+* Everything runs inside a single DB transaction:
+
+  * Project is created under the authenticated user's workspace.
+  * A Form is created automatically for the project.
+  * All submitted fields (and their options) are bulk-inserted into the form.
+
+* After creation, the full form (fields + options) is written to the cache immediately.
+
+4. Form & Field System
+
+* Each project has exactly one form; it is auto-resolved (find-or-create) whenever fields are accessed.
+* Supported field type values: `text`, `select`, `checkbox`, `map`, `date`, `datetime`.
+* Choice-type fields (`select`, `checkbox`) require at least one option (label + value).
+* Fields carry: label, type, is_required, sort_order, config (JSON), default_value, is_title.
+
+Title field rules:
+
+* Exactly one field per form can be the title field (`is_title`).
+* Marking a field as title automatically clears the flag from every other field in the form.
+* The title field MUST exist and MUST have a non-empty default_value before any lead can be created — otherwise validation fails.
+
+5. Lead System
+
+* A lead belongs directly to the project and stores an optional due_date.
+* A lead's data is its form answers: one value per form field (LeadAnswer).
+* Lead CRUD is nested under `projects/{project}` — the lead must belong to the project, otherwise 404.
+
+Answer rules:
+
+* Every submitted answer must reference a field that belongs to the project's form — otherwise validation fails.
+* Answers are synced as a map of field_id => value inside a transaction.
+* The title field is always included in the answer map (null if not submitted, so the default_value applies).
+
+Lead title resolution (used by board views):
+
+* Value of the title-field answer, or
+* the title field's default_value, or
+* the first answer's value, or
+* empty string.
+
+6. Caching Requirements
+
+Form cache:
+
+* The form (fields + options) is cached when the project/form is created.
+* The cache is refreshed (re-written, not just invalidated) whenever the form is updated — including field or field-option create/update/delete.
+* Form reads are served from the cache; cache key is per project (e.g. `form:{project_id}`).
+
+Lead values cache:
+
+* A lead's values (due_date + answers) are cached when the lead is created.
+* The cache is refreshed whenever the lead or its answers are updated.
+* Lead reads and board views are served from the cache; cache key is per lead (e.g. `lead_values:{lead_id}`).
+
+* Cache invalidation/refresh is handled by model observers, not scattered inside services.
+
+7. Board Modes
+
+The project has 2 view modes, each a dedicated read endpoint:
+
+Sheet Mode:
+
+* Google-Sheets-style view: form field labels are the header row, each lead's answers are a row under it.
+* Returns all project leads, paginated 40 per page with `has_more`.
+
+Calendar Mode:
+
+* Google-Calendar-style weekly view based on lead due_date.
+* Client sends a target `week_start`; server resolves the Monday→Sunday window, returns leads with due_date inside that week, sorted by due_date, paginated 40 per page.
+
+Both modes read the form from the form cache and lead values from the lead values cache.
+
+8. Workspace Scoping & Security
+
+* Every table carries `workspace_id`; every model uses the `BelongsToWorkspace` trait.
+* All reads are constrained to the authenticated user's workspace by the global workspace scope — clients never send workspace_id.
+* Any foreign/out-of-workspace id throws ModelNotFoundException → 404.
+* Nested ownership is verified at every level (lead belongs to project, field belongs to form, option belongs to field).
+* All filter endpoints validate inputs with dedicated Form Requests before filtering.
+
+9. Endpoints (`workspace` middleware, prefix `v1`)
+
+* GET `projects` — list projects (filterable by title)
+* POST `projects` — create project (with initial fields)
+* GET|PUT|PATCH|DELETE `projects/{project}` — show / update / delete
+* GET `projects/{project}/sheet` — sheet mode
+* GET `projects/{project}/calendar` — calendar mode (`week_start` param)
+* GET|PUT|PATCH `projects/{project}/form` — show / upsert form
+* CRUD `projects/{project}/leads` and `projects/{project}/leads/{lead}`
+* CRUD `projects/{project}/fields` and `projects/{project}/fields/{field}`
+* CRUD `projects/{project}/fields/{field}/options` and `.../options/{option}`
+
+All routes declared explicitly with named routes — no apiResource.
+
+10. Architecture Requirements
+
+* Module: `Modules/ProjectManagment` (nwidart/laravel-modules).
+* Strict Controller → Service → Repository → Model layering:
+
+  * Controllers: HTTP only — validate via Form Requests, call service, return API Resource.
+  * Services: all business logic, transactions, cross-entity orchestration.
+  * Repositories: all Eloquent access through an injected model instance.
+  * Models: relationships, casts, and a `scopeFilter` as the single entry point for filterable columns.
+* Constructor property promotion for all dependency injection — no app()/resolve()/facades between layers.
+* Use Eloquent API Resources for all responses.
+
+11. Deliverables
+
+* Database migrations (projects, forms, fields, field_options, leads, lead_answers — all with workspace_id; leads carry project_id)
+* Models with relationships, casts, and filter scopes
+* Controllers, Services, Repositories per entity
+* Form Requests for every mutation and filter endpoint
+* API Resources for every entity
+* Form cache + lead values cache with refresh-on-update observers
+* Sheet / calendar board builders reading from cache
+* Explicit named routes
+* Example API responses
+
+The implementation should be production-ready, maintainable, and optimized for future scaling.

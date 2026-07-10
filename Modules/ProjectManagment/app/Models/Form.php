@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\ProjectManagment\Observers\BoardCacheObserver;
+use Modules\ProjectManagment\Observers\FormCacheObserver;
 
-#[ObservedBy(BoardCacheObserver::class)]
+#[ObservedBy(FormCacheObserver::class)]
 class Form extends Model
 {
     use BelongsToWorkspace;

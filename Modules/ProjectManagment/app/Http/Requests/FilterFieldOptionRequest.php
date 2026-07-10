@@ -12,7 +12,6 @@ class FilterFieldOptionRequest extends FieldOptionRequest
     public function rules(): array
     {
         return [
-            ...$this->ownershipRules(),
             'label' => ['nullable', 'string', 'max:255'],
             'value' => ['nullable', 'string', 'max:255'],
         ];

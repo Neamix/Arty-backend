@@ -18,7 +18,7 @@ Workspace
 
 - **Project** — owns `workspace_id` + `title`. Uses `BelongsToWorkspace` trait, so tenant isolation is automatic (no manual `workspace_id` handling).
 - **Form** — auto-resolved per project; one form per project. Accessed via `GET projects/{project}/form`.
-- **Field** — belongs to a form. `type` is a `FieldType` enum, `config` is a JSON array, ordered by `sort_order`.
+- **Field** — belongs to a form. `type` is a validated string, `config` is a JSON array, ordered by `sort_order`.
 - **FieldOption** — belongs to a field; only relevant for choice-type fields. Ordered by `sort_order`.
 
 ## Workspace scoping
@@ -69,4 +69,4 @@ as we said the lead contain its answer of the form but i want the user to show t
 as we said before each lead contain its answer of the form and each form contain default Field which we will use it as title so i want in kanban to only show the title and due date of the lead and when the user click on the lead a sidenav bar will appear to show the title due date form answers 
 
 # Calender Mode 
-each lead contain by default Due Date value so on click on this mode we will get something like google calender that will show the lead on weekly base where the user will choose the target week and the lead will appear based on that 
+each lead contain by default Due Date value so on click on this mode we will get something like google calender that will show the lead on weekly base where the user will choose the target week and the lead will appear based on that

@@ -13,6 +13,13 @@ class FormRepository
         return $this->form->findOrFail($id);
     }
 
+    public function findByProjectWithFields(int $projectId): Form
+    {
+        return $this->form->where('project_id', $projectId)
+            ->with('fields.options')
+            ->firstOrFail();
+    }
+
     public function create(array $data): Form
     {
         return $this->form->create($data);

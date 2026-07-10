@@ -8,10 +8,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\ProjectManagment\Enums\FieldType;
-use Modules\ProjectManagment\Observers\BoardCacheObserver;
+use Modules\ProjectManagment\Observers\FormCacheObserver;
 
-#[ObservedBy(BoardCacheObserver::class)]
+#[ObservedBy(FormCacheObserver::class)]
 class Field extends Model
 {
     use BelongsToWorkspace;
@@ -34,7 +33,6 @@ class Field extends Model
     protected function casts(): array
     {
         return [
-            'type' => FieldType::class,
             'is_required' => 'boolean',
             'config' => 'array',
             'is_title' => 'boolean',

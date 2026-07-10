@@ -63,6 +63,13 @@ class FieldRepository
             ->first();
     }
 
+    public function titleFieldOrFail(int $formId): Field
+    {
+        return $this->field->where('form_id', $formId)
+            ->where('is_title', true)
+            ->firstOrFail();
+    }
+
     public function clearTitleFlag(int $formId, ?int $exceptFieldId = null): void
     {
         $this->field->where('form_id', $formId)

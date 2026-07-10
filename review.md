@@ -59,7 +59,7 @@ Convention explicitly forbids this.
 ### Correctness / dead code
 
 14. **Board skeleton cache never written** — `Modules/ProjectManagment/app/Services/BoardService.php:20-25` only calls `Cache::forget`; nothing populates the key, yet `BoardCacheObserver` hooks 5 models and lazy-loads `->form->project_id` on every Field/FieldOption save. Implement `Cache::remember` in `kanban()` (and observe `Lead` too) or delete observer + `forgetSkeleton()`.
-15. **Lead answer filter unreachable + wrong enum values** — `Modules/ProjectManagment/app/Services/LeadService.php:33-36` strips `answers` via `Arr::only(['due_from','due_to'])`, so the `answers` block in `Lead::scopeFilter` (`app/Models/Lead.php:52-64`) never runs; that scope also matches types `'price','options','checkout'` which don't exist in `FieldType`. Pass `answers` through and align with the enum via `Rule::enum`.
+15. **Lead answer filter unreachable + wrong field type values** — `Modules/ProjectManagment/app/Services/LeadService.php:33-36` strips `answers` via `Arr::only(['due_from','due_to'])`, so the `answers` block in `Lead::scopeFilter` (`app/Models/Lead.php:52-64`) never runs; that scope also matches unsupported types `'price','options','checkout'`. Pass `answers` through and validate supported string values.
 16. **GET endpoints create rows** — `Modules/ProjectManagment/app/Services/FieldService.php:23,30` — `index`/`show` call `firstOrCreateForProject()`, so reads can insert a `forms` row. Use read-only lookups on read paths.
 17. **Activity logging has no producers** — `ActivityLogger::log()` is never called; `LogsActivity` trait only adds a relation. Nothing is ever recorded. Wire model observers/events to the (well-built) queued `RecordActivityLog` job.
 

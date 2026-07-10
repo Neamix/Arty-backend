@@ -5,27 +5,31 @@ namespace Modules\ProjectManagment\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Modules\ProjectManagment\Http\Requests\UpdateFormRequest;
-use Modules\ProjectManagment\Http\Resources\FormResource;
+use Modules\ProjectManagment\Models\Project;
+use Modules\ProjectManagment\Services\FormCacheService;
 use Modules\ProjectManagment\Services\FormService;
 
 class FormController extends Controller
 {
-    public function __construct(private FormService $formService) {}
+    public function __construct(
+        private FormService $formService,
+        private FormCacheService $formCache,
+    ) {}
 
-    public function show(int $project): JsonResponse
+    public function show(Project $project): JsonResponse
     {
-        return response()->json([
-            'data' => new FormResource($this->formService->find($project)),
-        ]);
+        $this->formService->findOrCreate($project->id);
+
+        return response()->json(['data' => $this->formCache->get($project->id)]);
     }
 
-    public function upsert(UpdateFormRequest $request, int $project): JsonResponse
+    public function upsert(UpdateFormRequest $request, Project $project): JsonResponse
     {
-        $form = $this->formService->upsert($project, $request->validated());
+        $this->formService->upsert($project->id, $request->validated());
 
         return response()->json([
             'message' => 'Form saved successfully.',
-            'data' => new FormResource($form),
+            'data' => $this->formCache->get($project->id),
         ]);
     }
 }

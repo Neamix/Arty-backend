@@ -7,14 +7,12 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Modules\ProjectManagment\Enums\FieldType;
 use Modules\ProjectManagment\Models\Field;
 use Modules\ProjectManagment\Models\FieldOption;
 use Modules\ProjectManagment\Models\Form;
 use Modules\ProjectManagment\Models\Lead;
 use Modules\ProjectManagment\Models\LeadAnswer;
 use Modules\ProjectManagment\Models\Project;
-use Modules\ProjectManagment\Models\Stage;
 use Modules\UserManagement\Models\Workspace;
 
 class DemoDataSeeder extends Seeder
@@ -51,7 +49,7 @@ class DemoDataSeeder extends Seeder
             'workspace_id' => $workspace->id,
             'form_id' => $form->id,
             'label' => 'Full Name',
-            'type' => FieldType::Text,
+            'type' => 'text',
             'is_required' => true,
             'sort_order' => 1,
             'default_value' => 'Untitled',
@@ -62,7 +60,7 @@ class DemoDataSeeder extends Seeder
             'workspace_id' => $workspace->id,
             'form_id' => $form->id,
             'label' => 'Email',
-            'type' => FieldType::Text,
+            'type' => 'text',
             'is_required' => true,
             'sort_order' => 2,
         ]);
@@ -71,7 +69,7 @@ class DemoDataSeeder extends Seeder
             'workspace_id' => $workspace->id,
             'form_id' => $form->id,
             'label' => 'Source',
-            'type' => FieldType::Select,
+            'type' => 'select',
             'is_required' => false,
             'sort_order' => 3,
         ]);
@@ -87,20 +85,10 @@ class DemoDataSeeder extends Seeder
             ]);
         }
 
-        $stages = collect(['Backlog', 'In Progress', 'Won', 'Lost'])
-            ->map(fn (string $stageName, int $i) => Stage::create([
-                'workspace_id' => $workspace->id,
-                'project_id' => $project->id,
-                'name' => $stageName,
-                'sort_order' => $i + 1,
-            ]));
-
         foreach (range(1, 100) as $i) {
-            $stage = $stages[$i % $stages->count()];
-
             $lead = Lead::create([
                 'workspace_id' => $workspace->id,
-                'stage_id' => $stage->id,
+                'project_id' => $project->id,
                 'due_date' => Carbon::now()->addDays(rand(-15, 30)),
             ]);
 
@@ -120,6 +108,6 @@ class DemoDataSeeder extends Seeder
             }
         }
 
-        $this->command->info("Seeded project #{$project->id}: {$stages->count()} stages, 100 leads. Login: demo@artmes.test / Password123");
+        $this->command->info("Seeded project #{$project->id}: 100 leads. Login: demo@artmes.test / Password123");
     }
 }

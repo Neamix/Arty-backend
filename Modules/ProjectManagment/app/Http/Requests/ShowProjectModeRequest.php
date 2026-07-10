@@ -4,6 +4,7 @@ namespace Modules\ProjectManagment\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ShowProjectModeRequest extends FormRequest
 {
@@ -12,21 +13,13 @@ class ShowProjectModeRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'project_id' => $this->route('project'),
-        ]);
-    }
-
     /**
      * @return array<string, array<int, ValidationRule|string>>
      */
     public function rules(): array
     {
         return [
-            'project_id' => ['required', 'integer'],
-            'week_start' => ['nullable', 'date'],
+            'week_start' => [Rule::requiredIf($this->routeIs('api.projects.calendar.show')), 'nullable', 'date'],
         ];
     }
 }

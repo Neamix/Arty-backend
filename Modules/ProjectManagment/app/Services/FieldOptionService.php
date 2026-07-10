@@ -14,37 +14,33 @@ class FieldOptionService
         private FieldOptionRepository $fieldOptionRepository,
     ) {}
 
-    public function filter(int $fieldId, array $filters): Collection
+    public function filter(Field $field, array $filters): Collection
     {
-        return $this->fieldOptionRepository->filter([...$filters, 'field_id' => $fieldId]);
+        return $this->fieldOptionRepository->filter([...$filters, 'field_id' => $field->id]);
     }
 
-    public function find(int $optionId): FieldOption
+    public function find(FieldOption $option): FieldOption
     {
-        return $this->fieldOptionRepository->find($optionId);
+        return $option;
     }
 
-    public function create(int $fieldId, array $data): FieldOption
+    public function create(Field $field, array $data): FieldOption
     {
         return $this->fieldOptionRepository->create([
-            'field_id' => $fieldId,
+            'field_id' => $field->id,
             'label' => $data['label'],
             'value' => $data['value'],
-            'sort_order' => $data['sort_order'] ?? $this->fieldOptionRepository->nextSortOrder($fieldId),
+            'sort_order' => $data['sort_order'] ?? $this->fieldOptionRepository->nextSortOrder($field->id),
         ]);
     }
 
-    public function update(int $optionId, array $data): FieldOption
+    public function update(FieldOption $option, array $data): FieldOption
     {
-        $option = $this->fieldOptionRepository->find($optionId);
-
         return $this->fieldOptionRepository->update($option, Arr::only($data, ['label', 'value', 'sort_order']));
     }
 
-    public function delete(int $optionId): void
+    public function delete(FieldOption $option): void
     {
-        $option = $this->fieldOptionRepository->find($optionId);
-
         $this->fieldOptionRepository->delete($option);
     }
 
@@ -56,5 +52,6 @@ class FieldOptionService
     public function sync(Field $field, array $options): void
     {
         $this->fieldOptionRepository->replaceForField($field, $options);
+        $field->touch();
     }
 }

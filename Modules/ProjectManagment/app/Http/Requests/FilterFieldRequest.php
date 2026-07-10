@@ -5,7 +5,6 @@ namespace Modules\ProjectManagment\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Modules\ProjectManagment\Enums\FieldType;
 
 class FilterFieldRequest extends FormRequest
 {
@@ -21,7 +20,7 @@ class FilterFieldRequest extends FormRequest
     {
         return [
             'label' => ['nullable', 'string', 'max:255'],
-            'type' => ['nullable', Rule::enum(FieldType::class)],
+            'type' => ['nullable', Rule::in(['text', 'select', 'checkbox', 'map', 'date', 'datetime'])],
             'is_required' => ['nullable', 'boolean'],
         ];
     }
