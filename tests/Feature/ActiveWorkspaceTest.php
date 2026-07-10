@@ -17,8 +17,8 @@ function userInTwoWorkspaces(): array
     $second = Workspace::factory()->create(['owner_id' => $user->id]);
 
     WorkspaceMember::insert([
-        ['workspace_id' => $first->id, 'user_id' => $user->id, 'role_id' => null, 'is_owner' => true],
-        ['workspace_id' => $second->id, 'user_id' => $user->id, 'role_id' => null, 'is_owner' => true],
+        ['workspace_id' => $first->id, 'user_id' => $user->id, 'role' => WorkspaceMember::ROLE_SUPERADMIN],
+        ['workspace_id' => $second->id, 'user_id' => $user->id, 'role' => WorkspaceMember::ROLE_SUPERADMIN],
     ]);
 
     test()->actingAs($user, 'api');

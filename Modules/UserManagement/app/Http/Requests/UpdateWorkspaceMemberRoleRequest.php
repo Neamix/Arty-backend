@@ -4,8 +4,9 @@ namespace Modules\UserManagement\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
+use Modules\UserManagement\Models\WorkspaceMember;
 
-class UpdateWorkspaceMemberRoleRequest extends WorkspaceOwnerRequest
+class UpdateWorkspaceMemberRoleRequest extends WorkspaceAdminRequest
 {
     /**
      * @return array<string, array<int, ValidationRule|string>>
@@ -13,11 +14,7 @@ class UpdateWorkspaceMemberRoleRequest extends WorkspaceOwnerRequest
     public function rules(): array
     {
         return [
-            'role_id' => [
-                'required',
-                'integer',
-                Rule::exists('roles', 'id')->where('workspace_id', $this->workspaceId()),
-            ],
+            'role' => ['required', 'string', Rule::in(WorkspaceMember::ROLES)],
         ];
     }
 }

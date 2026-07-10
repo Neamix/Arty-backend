@@ -6,16 +6,22 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Context;
+use Modules\UserManagement\Models\WorkspaceMember;
 use Modules\UserManagement\Repositories\WorkspaceMemberRepository;
 
-class WorkspaceOwnerRequest extends FormRequest
+class WorkspaceAdminRequest extends FormRequest
 {
     public function authorize(WorkspaceMemberRepository $workspaceMemberRepository): bool
     {
         $workspaceId = $this->workspaceId();
 
-        return $workspaceId !== null
-            && $workspaceMemberRepository->isOwner($workspaceId, $this->user()->id);
+        if ($workspaceId === null) {
+            return false;
+        }
+
+        $role = $workspaceMemberRepository->roleFor($workspaceId, $this->user()->id);
+
+        return in_array($role, WorkspaceMember::MANAGER_ROLES, true);
     }
 
     /**
@@ -33,6 +39,6 @@ class WorkspaceOwnerRequest extends FormRequest
 
     protected function failedAuthorization(): void
     {
-        throw new AuthorizationException('Only workspace owners can perform this action.');
+        throw new AuthorizationException('Only workspace admins can perform this action.');
     }
 }

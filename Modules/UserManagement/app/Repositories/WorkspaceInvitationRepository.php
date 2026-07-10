@@ -17,7 +17,7 @@ class WorkspaceInvitationRepository
     {
         return $this->workspaceInvitation
             ->withoutGlobalScopes()
-            ->with(['workspace', 'role'])
+            ->with('workspace')
             ->filter(['token' => hash('sha256', $token)])
             ->firstOrFail();
     }
@@ -40,6 +40,6 @@ class WorkspaceInvitationRepository
             'accepted_at' => now(),
         ])->save();
 
-        return $workspaceInvitation->refresh()->load(['workspace', 'role']);
+        return $workspaceInvitation->refresh()->load('workspace');
     }
 }

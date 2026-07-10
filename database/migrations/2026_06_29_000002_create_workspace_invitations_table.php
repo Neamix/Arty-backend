@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('workspace_id')->constrained('workspaces')->cascadeOnDelete();
             $table->string('email');
-            $table->foreignId('role_id')->constrained('roles')->cascadeOnDelete();
+            $table->string('role');
             $table->foreignId('invited_by')->constrained('users')->cascadeOnDelete();
             $table->string('token')->unique();
             $table->timestamp('expires_at');
@@ -22,7 +22,7 @@ return new class extends Migration
             $table->unique(['workspace_id', 'email', 'accepted_at']);
             $table->index('workspace_id');
             $table->index('email');
-            $table->index('role_id');
+            $table->index('role');
             $table->index('invited_by');
         });
     }

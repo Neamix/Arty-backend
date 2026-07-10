@@ -25,8 +25,7 @@ function actingProjectModeUserWithWorkspace(): array
     WorkspaceMember::create([
         'workspace_id' => $workspace->id,
         'user_id' => $user->id,
-        'role_id' => null,
-        'is_owner' => true,
+        'role' => WorkspaceMember::ROLE_SUPERADMIN,
     ]);
 
     return [$user, $workspace];

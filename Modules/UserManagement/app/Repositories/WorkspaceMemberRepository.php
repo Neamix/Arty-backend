@@ -12,7 +12,7 @@ class WorkspaceMemberRepository
     public function filter(array $filters): Collection
     {
         return $this->workspaceMember
-            ->with(['user', 'role'])
+            ->with('user')
             ->filter($filters)
             ->latest()
             ->get();
@@ -37,23 +37,12 @@ class WorkspaceMemberRepository
     {
         $workspaceMember->update($data);
 
-        return $workspaceMember->refresh()->load(['user', 'role']);
+        return $workspaceMember->refresh()->load('user');
     }
 
     public function delete(WorkspaceMember $workspaceMember): void
     {
         $workspaceMember->delete();
-    }
-
-    public function ownerCount(int $workspaceId): int
-    {
-        return $this->workspaceMember
-            ->withoutGlobalScopes()
-            ->filter([
-                'workspace_id' => $workspaceId,
-                'is_owner' => true,
-            ])
-            ->count();
     }
 
     public function existsForUser(int $workspaceId, int $userId): bool
@@ -67,15 +56,25 @@ class WorkspaceMemberRepository
             ->exists();
     }
 
-    public function isOwner(int $workspaceId, int $userId): bool
+    public function superadminCount(int $workspaceId): int
+    {
+        return $this->workspaceMember
+            ->withoutGlobalScopes()
+            ->filter([
+                'workspace_id' => $workspaceId,
+                'role' => WorkspaceMember::ROLE_SUPERADMIN,
+            ])
+            ->count();
+    }
+
+    public function roleFor(int $workspaceId, int $userId): ?string
     {
         return $this->workspaceMember
             ->withoutGlobalScopes()
             ->filter([
                 'workspace_id' => $workspaceId,
                 'user_id' => $userId,
-                'is_owner' => true,
             ])
-            ->exists();
+            ->value('role');
     }
 }

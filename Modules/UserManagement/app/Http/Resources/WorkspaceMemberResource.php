@@ -16,8 +16,7 @@ class WorkspaceMemberResource extends JsonResource
         return [
             'id' => $this->id,
             'user' => new UserResource($this->whenLoaded('user')),
-            'role' => new RoleResource($this->whenLoaded('role')),
-            'is_owner' => $this->is_owner,
+            'role' => $this->role,
             'created_at' => $this->created_at,
         ];
     }
