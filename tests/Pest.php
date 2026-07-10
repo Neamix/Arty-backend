@@ -44,7 +44,18 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
-{
-    // ..
+/**
+ * Grants a project role directly, bypassing the API, for test fixtures.
+ */
+function grantProjectRole(
+    Modules\ProjectManagment\Models\Project $project,
+    App\Models\User $user,
+    string $role = Modules\ProjectManagment\Models\ProjectMember::ROLE_ADMIN,
+): Modules\ProjectManagment\Models\ProjectMember {
+    return Modules\ProjectManagment\Models\ProjectMember::create([
+        'workspace_id' => $project->workspace_id,
+        'project_id' => $project->id,
+        'user_id' => $user->id,
+        'role' => $role,
+    ]);
 }

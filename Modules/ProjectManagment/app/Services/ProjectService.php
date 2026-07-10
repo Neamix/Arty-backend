@@ -22,7 +22,7 @@ class ProjectService
 
     public function filter(array $filters): Collection
     {
-        return $this->projectRepository->filter($filters);
+        return $this->projectRepository->filterForUser($filters, Auth::id());
     }
 
     public function find(int $id): Project

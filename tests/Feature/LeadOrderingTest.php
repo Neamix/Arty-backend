@@ -27,6 +27,7 @@ function createLeadApiFixture(): array
     test()->actingAs($user, 'api')->withHeader('X-Workspace-Slug', $workspace->slug);
 
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Leads']);
+    grantProjectRole($project, $user);
     $form = Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id]);
     $title = Field::create([
         'workspace_id' => $workspace->id,

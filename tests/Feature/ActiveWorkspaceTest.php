@@ -27,11 +27,11 @@ function userInTwoWorkspaces(): array
 }
 
 it('scopes reads to the workspace named in the X-Workspace-Slug header', function () {
-    [, $first, $second] = userInTwoWorkspaces();
+    [$user, $first, $second] = userInTwoWorkspaces();
 
-    Project::create(['workspace_id' => $first->id, 'title' => 'First WS']);
-    Project::create(['workspace_id' => $second->id, 'title' => 'Second WS A']);
-    Project::create(['workspace_id' => $second->id, 'title' => 'Second WS B']);
+    grantProjectRole(Project::create(['workspace_id' => $first->id, 'title' => 'First WS']), $user);
+    grantProjectRole(Project::create(['workspace_id' => $second->id, 'title' => 'Second WS A']), $user);
+    grantProjectRole(Project::create(['workspace_id' => $second->id, 'title' => 'Second WS B']), $user);
 
     $this->withHeader('X-Workspace-Slug', $second->slug)
         ->getJson('/api/v1/projects')
@@ -92,9 +92,10 @@ it('rejects a slug for a workspace the user does not belong to', function () {
 });
 
 it('does not change a record workspace_id on update', function () {
-    [, , $second] = userInTwoWorkspaces();
+    [$user, , $second] = userInTwoWorkspaces();
 
     $project = Project::create(['workspace_id' => $second->id, 'title' => 'Original']);
+    grantProjectRole($project, $user);
 
     $this->withHeader('X-Workspace-Slug', $second->slug)
         ->putJson("/api/v1/projects/{$project->id}", ['title' => 'Renamed'])

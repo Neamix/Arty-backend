@@ -40,8 +40,8 @@ function validProjectTitleField(): array
 it('lists only projects within the user workspaces', function () {
     [$user, $workspace] = actingUserWithWorkspace();
 
-    Project::create(['workspace_id' => $workspace->id, 'title' => 'Mine A']);
-    Project::create(['workspace_id' => $workspace->id, 'title' => 'Mine B']);
+    grantProjectRole(Project::create(['workspace_id' => $workspace->id, 'title' => 'Mine A']), $user);
+    grantProjectRole(Project::create(['workspace_id' => $workspace->id, 'title' => 'Mine B']), $user);
 
     $otherWorkspace = Workspace::factory()->create();
     Project::create(['workspace_id' => $otherWorkspace->id, 'title' => 'Theirs']);
@@ -54,8 +54,8 @@ it('lists only projects within the user workspaces', function () {
 it('filters projects by title', function () {
     [$user, $workspace] = actingUserWithWorkspace();
 
-    Project::create(['workspace_id' => $workspace->id, 'title' => 'Apollo']);
-    Project::create(['workspace_id' => $workspace->id, 'title' => 'Gemini']);
+    grantProjectRole(Project::create(['workspace_id' => $workspace->id, 'title' => 'Apollo']), $user);
+    grantProjectRole(Project::create(['workspace_id' => $workspace->id, 'title' => 'Gemini']), $user);
 
     $response = $this->getJson('/api/v1/projects?title=Apol');
 
@@ -213,6 +213,7 @@ it('keeps a project in the user workspace on update', function () {
     [$user, $workspace] = actingUserWithWorkspace();
 
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Stay']);
+    grantProjectRole($project, $user);
 
     $this->putJson("/api/v1/projects/{$project->id}", ['title' => 'Renamed'])
         ->assertOk();
@@ -228,6 +229,7 @@ it('shows an owned project', function () {
     [$user, $workspace] = actingUserWithWorkspace();
 
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Visible']);
+    grantProjectRole($project, $user);
 
     $this->getJson("/api/v1/projects/{$project->id}")
         ->assertOk()
@@ -247,6 +249,7 @@ it('updates an owned project', function () {
     [$user, $workspace] = actingUserWithWorkspace();
 
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Old']);
+    grantProjectRole($project, $user);
 
     $this->putJson("/api/v1/projects/{$project->id}", ['title' => 'Updated'])
         ->assertOk()
@@ -259,6 +262,7 @@ it('deletes an owned project', function () {
     [$user, $workspace] = actingUserWithWorkspace();
 
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Doomed']);
+    grantProjectRole($project, $user);
 
     $this->deleteJson("/api/v1/projects/{$project->id}")->assertOk();
 

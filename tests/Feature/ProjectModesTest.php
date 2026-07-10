@@ -35,6 +35,7 @@ function actingProjectModeUserWithWorkspace(): Workspace
 function createProjectModeLeadFixture(Workspace $workspace, string $dueDate = '2026-06-30 10:00:00'): array
 {
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Pipeline']);
+    grantProjectRole($project, User::findOrFail($workspace->owner_id));
     $form = Form::create([
         'workspace_id' => $workspace->id,
         'project_id' => $project->id,

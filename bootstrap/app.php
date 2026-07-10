@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ResolveActiveWorkspace;
 use Illuminate\Foundation\Application;
+use Modules\ProjectManagment\Http\Middleware\EnsureProjectRole;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
@@ -19,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth:api',
             'verified',
             ResolveActiveWorkspace::class,
+        ]);
+        $middleware->alias([
+            'project.role' => EnsureProjectRole::class,
         ]);
         $middleware->prependToPriorityList(SubstituteBindings::class, ResolveActiveWorkspace::class);
     })

@@ -52,6 +52,7 @@ it('updates an existing form through the upsert endpoint', function () {
     [$user, $workspace] = actingFormUserWithWorkspace();
 
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Pipeline']);
+    grantProjectRole($project, $user);
     Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id, 'name' => 'Old']);
 
     $this->putJson("/api/v1/projects/{$project->id}/form", ['name' => 'New'])
@@ -69,6 +70,7 @@ it('resolves a form by project id and refreshes its cache', function () {
     Form::create(['workspace_id' => $workspace->id, 'project_id' => $unrelatedProject->id, 'name' => 'Other']);
     Project::create(['workspace_id' => $workspace->id, 'title' => 'Formless Spacer']);
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Target']);
+    grantProjectRole($project, $user);
     $form = Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id, 'name' => 'Target Form']);
 
     expect($form->id)->not->toBe($project->id);
@@ -88,6 +90,7 @@ it('creates the form through the upsert endpoint when missing', function () {
     [$user, $workspace] = actingFormUserWithWorkspace();
 
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Formless']);
+    grantProjectRole($project, $user);
 
     $this->putJson("/api/v1/projects/{$project->id}/form", ['name' => 'Fresh'])
         ->assertOk()
@@ -111,6 +114,7 @@ it('rejects upserting a form on a project from another workspace', function () {
 it('refreshes the form cache after field and option mutations', function () {
     [$user, $workspace] = actingFormUserWithWorkspace();
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Cached Form']);
+    grantProjectRole($project, $user);
     $form = Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id]);
     $field = Field::create([
         'workspace_id' => $workspace->id,
@@ -141,6 +145,7 @@ it('refreshes the form cache after field and option mutations', function () {
 it('rejects an option nested through a field from another project', function () {
     [$user, $workspace] = actingFormUserWithWorkspace();
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'First']);
+    grantProjectRole($project, $user);
     Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id]);
     $otherProject = Project::create(['workspace_id' => $workspace->id, 'title' => 'Other']);
     $otherForm = Form::create(['workspace_id' => $workspace->id, 'project_id' => $otherProject->id]);
@@ -160,6 +165,7 @@ it('rejects an option nested through a field from another project', function () 
 it('keeps exactly one cached title field when title ownership changes', function () {
     [$user, $workspace] = actingFormUserWithWorkspace();
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Titles']);
+    grantProjectRole($project, $user);
     $form = Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id]);
     Field::create([
         'workspace_id' => $workspace->id,
@@ -188,6 +194,7 @@ it('keeps exactly one cached title field when title ownership changes', function
 it('validates title and last-choice-option deletion in requests', function () {
     [$user, $workspace] = actingFormUserWithWorkspace();
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Validation']);
+    grantProjectRole($project, $user);
     $form = Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id]);
     $title = Field::create([
         'workspace_id' => $workspace->id,
