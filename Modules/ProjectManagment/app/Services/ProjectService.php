@@ -48,7 +48,7 @@ class ProjectService
             return $project;
         });
 
-        $this->formCache->refresh($project->id);
+        $this->formCache->refresh($project->workspace_id, $project->id);
 
         return $project;
     }

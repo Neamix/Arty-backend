@@ -83,20 +83,19 @@ it('resolves a form by project id and refreshes its cache', function () {
     $this->putJson("/api/v1/projects/{$project->id}/form", ['name' => 'Cached Name'])
         ->assertOk();
 
-    expect(Cache::get("form:{$project->id}")['name'])->toBe('Cached Name');
+    expect(Cache::get("workspace:{$workspace->id}:project:{$project->id}:form")['name'])->toBe('Cached Name');
 });
 
-it('creates the form through the upsert endpoint when missing', function () {
+it('reports a data-integrity failure instead of creating a missing form', function () {
     [$user, $workspace] = actingFormUserWithWorkspace();
 
     $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Formless']);
     grantProjectRole($project, $user);
 
-    $this->putJson("/api/v1/projects/{$project->id}/form", ['name' => 'Fresh'])
-        ->assertOk()
-        ->assertJsonPath('data.name', 'Fresh');
+    $this->getJson("/api/v1/projects/{$project->id}/form")->assertStatus(500);
+    $this->putJson("/api/v1/projects/{$project->id}/form", ['name' => 'Fresh'])->assertStatus(500);
 
-    $this->assertDatabaseHas('forms', ['project_id' => $project->id, 'name' => 'Fresh']);
+    $this->assertDatabaseMissing('forms', ['project_id' => $project->id]);
 });
 
 it('rejects upserting a form on a project from another workspace', function () {
@@ -137,7 +136,7 @@ it('refreshes the form cache after field and option mutations', function () {
         'label' => 'Open',
     ])->assertOk();
 
-    $cached = Cache::get("form:{$project->id}");
+    $cached = Cache::get("workspace:{$workspace->id}:project:{$project->id}:form");
     expect($cached['fields'][0]['label'])->toBe('Pipeline Status')
         ->and($cached['fields'][0]['options'][0]['label'])->toBe('Open');
 });
@@ -188,7 +187,7 @@ it('keeps exactly one cached title field when title ownership changes', function
     ])->assertOk();
 
     expect(Field::where('form_id', $form->id)->where('is_title', true)->count())->toBe(1)
-        ->and(collect(Cache::get("form:{$project->id}")['fields'])->where('is_title', true)->count())->toBe(1);
+        ->and(collect(Cache::get("workspace:{$workspace->id}:project:{$project->id}:form")['fields'])->where('is_title', true)->count())->toBe(1);
 });
 
 it('validates title and last-choice-option deletion in requests', function () {

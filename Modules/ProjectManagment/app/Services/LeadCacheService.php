@@ -20,33 +20,56 @@ class LeadCacheService
 
     public function get(Lead $lead): array
     {
-        return Cache::remember(self::key($lead->id), self::TTL, fn () => $this->build($lead));
+        return Cache::remember(self::key($lead), self::TTL, fn () => $this->build($lead));
     }
 
     public function refresh(Lead $lead): array
     {
         $values = $this->build($lead);
 
-        Cache::put(self::key($lead->id), $values, self::TTL);
+        Cache::put(self::key($lead), $values, self::TTL);
 
         return $values;
     }
 
-    public function forget(int $leadId): void
+    public function forget(Lead $lead): void
     {
-        Cache::forget(self::key($leadId));
+        Cache::forget(self::key($lead));
     }
 
+    /**
+     * Board reads fetch every page entry in one bulk cache call and only
+     * rebuild the misses — never one cache round-trip per lead.
+     */
     public function page(CursorPaginator $leads): array
     {
+        $collection = $leads->getCollection();
+        $keys = $collection->map(fn (Lead $lead) => self::key($lead))->all();
+        $cached = $keys === [] ? [] : Cache::many($keys);
+
+        $rebuilt = [];
+        $values = [];
+
+        foreach ($collection->values() as $index => $lead) {
+            $entry = $cached[$keys[$index]] ?? null;
+
+            if ($entry === null) {
+                $entry = $this->build($lead);
+                $rebuilt[$keys[$index]] = $entry;
+            }
+
+            $values[] = $entry;
+        }
+
+        if ($rebuilt !== []) {
+            Cache::putMany($rebuilt, self::TTL);
+        }
+
         $nextCursor = $leads->nextCursor();
         $previousCursor = $leads->previousCursor();
 
         return [
-            'data' => $leads->getCollection()
-                ->map(fn (Lead $lead) => $this->get($lead))
-                ->values()
-                ->all(),
+            'data' => $values,
             'path' => $leads->path(),
             'per_page' => $leads->perPage(),
             'next_cursor' => $nextCursor?->encode(),
@@ -56,9 +79,9 @@ class LeadCacheService
         ];
     }
 
-    private static function key(int $leadId): string
+    private static function key(Lead $lead): string
     {
-        return "lead_values:{$leadId}";
+        return "workspace:{$lead->workspace_id}:lead:{$lead->id}:values";
     }
 
     private function build(Lead $lead): array

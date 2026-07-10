@@ -18,18 +18,16 @@ class FormController extends Controller
 
     public function show(Project $project): JsonResponse
     {
-        $this->formService->findOrCreate($project->id);
-
-        return response()->json(['data' => $this->formCache->get($project->id)]);
+        return response()->json(['data' => $this->formCache->get($project->workspace_id, $project->id)]);
     }
 
     public function upsert(UpdateFormRequest $request, Project $project): JsonResponse
     {
-        $this->formService->upsert($project->id, $request->validated());
+        $this->formService->updateForProject($project->id, $request->validated());
 
         return response()->json([
             'message' => 'Form saved successfully.',
-            'data' => $this->formCache->get($project->id),
+            'data' => $this->formCache->get($project->workspace_id, $project->id),
         ]);
     }
 }

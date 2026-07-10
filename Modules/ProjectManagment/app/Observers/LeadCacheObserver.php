@@ -2,13 +2,19 @@
 
 namespace Modules\ProjectManagment\Observers;
 
+use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Context;
 use Modules\ProjectManagment\Models\Lead;
 use Modules\ProjectManagment\Models\LeadAnswer;
 use Modules\ProjectManagment\Services\LeadCacheService;
 
-class LeadCacheObserver
+/**
+ * ShouldHandleEventsAfterCommit defers every handler below until the
+ * surrounding transaction commits, so a rollback never leaves cache
+ * state built from uncommitted rows.
+ */
+class LeadCacheObserver implements ShouldHandleEventsAfterCommit
 {
     public function __construct(private LeadCacheService $leadCache) {}
 
@@ -28,7 +34,7 @@ class LeadCacheObserver
     public function deleted(Lead|LeadAnswer $model): void
     {
         if ($model instanceof Lead) {
-            $this->leadCache->forget($model->id);
+            $this->leadCache->forget($model);
 
             return;
         }

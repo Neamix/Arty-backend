@@ -96,7 +96,7 @@ it('creates a project assigned to the user workspace', function () {
     ]);
 
     $project = Project::where('title', 'New Project')->firstOrFail();
-    expect(Cache::get("form:{$project->id}")['fields'][0]['label'])->toBe('Name');
+    expect(Cache::get("workspace:{$workspace->id}:project:{$project->id}:form")['fields'][0]['label'])->toBe('Name');
 });
 
 it('requires exactly one title field with a default value', function (array $fields) {

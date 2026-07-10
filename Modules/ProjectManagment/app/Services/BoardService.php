@@ -12,16 +12,14 @@ class BoardService
         private ProjectRepository $projectRepository,
         private LeadRepository $leadRepository,
         private LeadCacheService $leadCache,
-        private FormService $formService,
         private FormCacheService $formCache,
     ) {}
 
     public function sheet(int $projectId): array
     {
         $project = $this->projectRepository->find($projectId);
-        $this->formService->findOrCreate($project->id);
 
-        $form = $this->formCache->get($project->id);
+        $form = $this->formCache->get($project->workspace_id, $project->id);
         $leads = $this->leadRepository->filter(filters: [
             'project_id' => $project->id,
         ], perPage: 40);
@@ -42,9 +40,8 @@ class BoardService
     public function calendar(int $projectId, string $startDate, string $endDate): array
     {
         $project = $this->projectRepository->find($projectId);
-        $this->formService->findOrCreate($project->id);
 
-        $form = $this->formCache->get($project->id);
+        $form = $this->formCache->get($project->workspace_id, $project->id);
         $rangeStart = (new DateTimeImmutable($startDate))->setTime(0, 0);
         $rangeEnd = (new DateTimeImmutable($endDate))->setTime(23, 59, 59);
         $leads = $this->leadRepository->filter(filters: [

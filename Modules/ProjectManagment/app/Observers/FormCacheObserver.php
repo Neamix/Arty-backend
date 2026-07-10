@@ -2,6 +2,7 @@
 
 namespace Modules\ProjectManagment\Observers;
 
+use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Context;
@@ -11,7 +12,12 @@ use Modules\ProjectManagment\Models\Form;
 use Modules\ProjectManagment\Models\Project;
 use Modules\ProjectManagment\Services\FormCacheService;
 
-class FormCacheObserver
+/**
+ * ShouldHandleEventsAfterCommit defers every handler below until the
+ * surrounding transaction commits, so a rollback never leaves cache
+ * state built from uncommitted rows.
+ */
+class FormCacheObserver implements ShouldHandleEventsAfterCommit
 {
     public function __construct(private FormCacheService $formCache) {}
 
@@ -24,7 +30,7 @@ class FormCacheObserver
         $projectId = $this->projectId($model);
 
         if ($projectId !== null) {
-            $this->formCache->refresh($projectId);
+            $this->formCache->refresh($model->workspace_id, $projectId);
         }
     }
 
@@ -37,7 +43,7 @@ class FormCacheObserver
         }
 
         if ($model instanceof Project || $model instanceof Form) {
-            $this->formCache->forget($projectId);
+            $this->formCache->forget($model->workspace_id, $projectId);
 
             return;
         }
@@ -46,7 +52,7 @@ class FormCacheObserver
             return;
         }
 
-        $this->formCache->refresh($projectId);
+        $this->formCache->refresh($model->workspace_id, $projectId);
     }
 
     private function projectId(Model $model): ?int

@@ -61,7 +61,7 @@ it('creates a project-owned lead and caches its values', function () {
 
     $leadId = $response->json('data.id');
 
-    expect(Cache::get("lead_values:{$leadId}"))
+    expect(Cache::get("workspace:{$project->workspace_id}:lead:{$leadId}:values"))
         ->toBeArray()
         ->and(Lead::findOrFail($leadId)->answers()->where('field_id', $title->id)->value('value'))->toBeNull();
 });
@@ -82,7 +82,7 @@ it('synchronizes answers and removes omitted non-title answers', function () {
         ->assertJsonCount(1, 'data.answers');
 
     $this->assertDatabaseMissing('lead_answers', ['lead_id' => $leadId, 'field_id' => $email->id]);
-    expect(Cache::get("lead_values:{$leadId}")['title'])->toBe('Updated');
+    expect(Cache::get("workspace:{$project->workspace_id}:lead:{$leadId}:values")['title'])->toBe('Updated');
 });
 
 it('rejects answers for fields outside the project form', function () {

@@ -19,7 +19,7 @@ class FieldService
 
     public function filter(int $projectId, array $filters): Collection
     {
-        $form = $this->formService->findOrCreate($projectId);
+        $form = $this->formService->find($projectId);
 
         return $this->fieldRepository->filter([...$filters, 'form_id' => $form->id]);
     }
@@ -75,7 +75,7 @@ class FieldService
 
     public function create(int $projectId, array $data): Field
     {
-        $form = $this->formService->findOrCreate($projectId);
+        $form = $this->formService->find($projectId);
 
         return DB::transaction(function () use ($form, $data) {
             $field = $this->fieldRepository->create([

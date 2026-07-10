@@ -14,13 +14,8 @@ class FormService
         return $this->formRepository->findByProjectWithFields($projectId);
     }
 
-    public function findOrCreate(int $projectId): Form
+    public function updateForProject(int $projectId, array $data): Form
     {
-        return $this->formRepository->firstOrCreateForProject($projectId);
-    }
-
-    public function upsert(int $projectId, array $data): Form
-    {
-        return $this->formRepository->updateOrCreateForProject($projectId, $data);
+        return $this->formRepository->updateForProject($projectId, $data);
     }
 }

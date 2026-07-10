@@ -58,18 +58,19 @@ it('soft deletes a project and hides it from reads', function () {
 });
 
 it('soft deletes a lead and forgets its cached values', function () {
-    [, $project] = createSoftDeleteFixture();
+    [$workspace, $project] = createSoftDeleteFixture();
 
     $leadId = $this->postJson("/api/v1/projects/{$project->id}/leads", [
         'answers' => [],
     ])->assertCreated()->json('data.id');
 
-    expect(Cache::get("lead_values:{$leadId}"))->toBeArray();
+    $key = "workspace:{$workspace->id}:lead:{$leadId}:values";
+    expect(Cache::get($key))->toBeArray();
 
     $this->deleteJson("/api/v1/projects/{$project->id}/leads/{$leadId}")->assertOk();
 
     $this->assertSoftDeleted('leads', ['id' => $leadId]);
-    expect(Cache::get("lead_values:{$leadId}"))->toBeNull();
+    expect(Cache::get($key))->toBeNull();
     $this->getJson("/api/v1/projects/{$project->id}/leads/{$leadId}")->assertNotFound();
 });
 

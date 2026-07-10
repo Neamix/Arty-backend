@@ -19,28 +19,28 @@ class FormCacheService
 
     public function __construct(private FormRepository $formRepository) {}
 
-    public function get(int $projectId): array
+    public function get(int $workspaceId, int $projectId): array
     {
-        return Cache::remember(self::key($projectId), self::TTL, fn () => $this->build($projectId));
+        return Cache::remember(self::key($workspaceId, $projectId), self::TTL, fn () => $this->build($projectId));
     }
 
-    public function refresh(int $projectId): array
+    public function refresh(int $workspaceId, int $projectId): array
     {
         $form = $this->build($projectId);
 
-        Cache::put(self::key($projectId), $form, self::TTL);
+        Cache::put(self::key($workspaceId, $projectId), $form, self::TTL);
 
         return $form;
     }
 
-    public function forget(int $projectId): void
+    public function forget(int $workspaceId, int $projectId): void
     {
-        Cache::forget(self::key($projectId));
+        Cache::forget(self::key($workspaceId, $projectId));
     }
 
-    private static function key(int $projectId): string
+    private static function key(int $workspaceId, int $projectId): string
     {
-        return "form:{$projectId}";
+        return "workspace:{$workspaceId}:project:{$projectId}:form";
     }
 
     private function build(int $projectId): array

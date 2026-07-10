@@ -80,7 +80,7 @@ class LeadService
 
     private function titleField(int $projectId): Field
     {
-        $form = $this->formRepository->firstOrCreateForProject($projectId);
+        $form = $this->formRepository->findByProject($projectId);
 
         return $this->fieldRepository->titleFieldOrFail($form->id);
     }
