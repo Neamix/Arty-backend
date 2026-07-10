@@ -20,6 +20,16 @@ class LeadAnswer extends Model
         'value',
     ];
 
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'value' => 'json',
+        ];
+    }
+
     public function lead(): BelongsTo
     {
         return $this->belongsTo(Lead::class);

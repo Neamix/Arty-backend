@@ -15,7 +15,7 @@ class StoreLeadRequest extends LeadMutationRequest
             'due_date' => ['nullable', 'date'],
             'answers' => ['nullable', 'array'],
             'answers.*.field_id' => ['required_with:answers', 'integer', 'distinct'],
-            'answers.*.value' => ['nullable', 'string'],
+            'answers.*.value' => ['nullable'],
         ];
     }
 

@@ -53,7 +53,8 @@ class LeadRepository
                 'workspace_id' => $lead->workspace_id,
                 'lead_id' => $lead->id,
                 'field_id' => $fieldId,
-                'value' => $value,
+                // Bulk upsert bypasses Eloquent casts, so encode like the json cast would.
+                'value' => $value === null ? null : json_encode($value),
                 'created_at' => $now,
                 'updated_at' => $now,
             ];

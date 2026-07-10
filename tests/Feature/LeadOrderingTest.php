@@ -102,7 +102,7 @@ it('rejects answers for fields outside the project form', function () {
         ->assertJsonValidationErrors(['answers']);
 });
 
-it('validates select answers against that fields option values', function () {
+it('validates select answers against that fields option ids', function () {
     [$workspace, $project, , , $form] = createLeadApiFixture();
     $status = Field::create([
         'workspace_id' => $workspace->id,
@@ -110,7 +110,7 @@ it('validates select answers against that fields option values', function () {
         'label' => 'Status',
         'type' => 'select',
     ]);
-    FieldOption::create([
+    $open = FieldOption::create([
         'workspace_id' => $workspace->id,
         'field_id' => $status->id,
         'label' => 'Open',
@@ -118,12 +118,12 @@ it('validates select answers against that fields option values', function () {
     ]);
 
     $this->postJson("/api/v1/projects/{$project->id}/leads", [
-        'answers' => [['field_id' => $status->id, 'value' => 'closed']],
+        'answers' => [['field_id' => $status->id, 'value' => $open->id + 1]],
     ])->assertUnprocessable()
         ->assertJsonValidationErrors(['answers.0.value']);
 
     $this->postJson("/api/v1/projects/{$project->id}/leads", [
-        'answers' => [['field_id' => $status->id, 'value' => 'open']],
+        'answers' => [['field_id' => $status->id, 'value' => $open->id]],
     ])->assertCreated();
 });
 

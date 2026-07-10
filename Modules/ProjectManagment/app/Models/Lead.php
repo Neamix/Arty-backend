@@ -51,7 +51,7 @@ class Lead extends Model
             foreach ($filters['answers'] as $field) {
                 $query->whereHas('answers', function (Builder $answers) use ($field): void {
                     $answers->where('field_id', $field['field_id'])
-                        ->where('value', $field['value']);
+                        ->where('value', json_encode($field['value']));
                 });
             }
         }

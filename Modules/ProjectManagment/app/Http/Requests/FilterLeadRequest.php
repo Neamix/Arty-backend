@@ -25,7 +25,7 @@ class FilterLeadRequest extends FormRequest
             'due_to' => ['nullable', 'date', 'after_or_equal:due_from'],
             'answers' => ['nullable', 'array'],
             'answers.*.field_id' => ['required', 'integer'],
-            'answers.*.value' => ['required', 'string'],
+            'answers.*.value' => ['required'],
         ];
     }
 
@@ -57,7 +57,7 @@ class FilterLeadRequest extends FormRequest
                     }
 
                     if ($field->type === 'select'
-                        && ! $field->options->pluck('value')->containsStrict($answer['value'] ?? null)) {
+                        && ! $field->options->pluck('id')->containsStrict((int) ($answer['value'] ?? 0))) {
                         $validator->errors()->add("answers.{$index}.value", 'The selected value is invalid for this field.');
                     }
                 }
