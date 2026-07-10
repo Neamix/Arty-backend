@@ -7,6 +7,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Modules\ProjectManagment\Models\Project;
+use Modules\ProjectManagment\Models\ProjectMember;
 use Modules\ProjectManagment\Repositories\FormRepository;
 use Modules\ProjectManagment\Repositories\ProjectRepository;
 
@@ -35,6 +36,11 @@ class ProjectService
             $fields = Arr::pull($data, 'fields', []);
 
             $project = $this->projectRepository->create([...$data, 'created_by' => Auth::id()]);
+
+            $project->members()->create([
+                'user_id' => Auth::id(),
+                'role' => ProjectMember::ROLE_ADMIN,
+            ]);
 
             $form = $this->formRepository->create(['project_id' => $project->id]);
             $this->fieldService->createMany($form, $fields);

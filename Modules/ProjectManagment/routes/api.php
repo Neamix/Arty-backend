@@ -7,6 +7,7 @@ use Modules\ProjectManagment\Http\Controllers\FieldOptionController;
 use Modules\ProjectManagment\Http\Controllers\FormController;
 use Modules\ProjectManagment\Http\Controllers\LeadController;
 use Modules\ProjectManagment\Http\Controllers\ProjectController;
+use Modules\ProjectManagment\Http\Controllers\ProjectMemberController;
 
 Route::middleware('workspace')->prefix('v1')->scopeBindings()->group(function () {
     Route::get('projects/{project}/sheet', [BoardController::class, 'sheet'])->name('projects.sheet.show');
@@ -18,6 +19,12 @@ Route::middleware('workspace')->prefix('v1')->scopeBindings()->group(function ()
     Route::put('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
     Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.patch');
     Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+    Route::get('projects/{project}/members', [ProjectMemberController::class, 'index'])->name('projects.members.index');
+    Route::post('projects/{project}/members', [ProjectMemberController::class, 'store'])->name('projects.members.store');
+    Route::put('projects/{project}/members/{projectMember}', [ProjectMemberController::class, 'update'])->name('projects.members.update');
+    Route::patch('projects/{project}/members/{projectMember}', [ProjectMemberController::class, 'update'])->name('projects.members.patch');
+    Route::delete('projects/{project}/members/{projectMember}', [ProjectMemberController::class, 'destroy'])->name('projects.members.destroy');
 
     Route::get('projects/{project}/form', [FormController::class, 'show'])->name('projects.form.show');
     Route::put('projects/{project}/form', [FormController::class, 'upsert'])->name('projects.form.upsert');
