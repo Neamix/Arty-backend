@@ -3,6 +3,8 @@
 namespace Modules\ProjectManagment\Models;
 
 use App\Models\Concerns\BelongsToWorkspace;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Modules\ProjectManagment\Database\Factories\FieldOptionFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +15,7 @@ use Modules\ProjectManagment\Observers\FormCacheObserver;
 class FieldOption extends Model
 {
     use BelongsToWorkspace;
+    use HasFactory;
 
     protected $fillable = [
         'workspace_id',
@@ -53,5 +56,10 @@ class FieldOption extends Model
     public function field(): BelongsTo
     {
         return $this->belongsTo(Field::class);
+    }
+
+    protected static function newFactory(): FieldOptionFactory
+    {
+        return FieldOptionFactory::new();
     }
 }

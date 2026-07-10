@@ -108,6 +108,17 @@ it('does not change a record workspace_id on update', function () {
     ]);
 });
 
+it('stamps the active workspace on create even when another workspace_id is supplied', function () {
+    [$user, $first, $second] = userInTwoWorkspaces();
+
+    // Resolve the active workspace context the way a real request would.
+    $this->withHeader('X-Workspace-Slug', $second->slug)->getJson('/api/v1/projects')->assertOk();
+
+    $project = Project::create(['workspace_id' => $first->id, 'title' => 'Escalation Attempt']);
+
+    expect($project->workspace_id)->toBe($second->id);
+});
+
 it('allows registration without a workspace header', function () {
     app(ClientRepository::class)->createPersonalAccessGrantClient('Test Personal Access Client', 'users');
 

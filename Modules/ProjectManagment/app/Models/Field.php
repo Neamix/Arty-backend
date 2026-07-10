@@ -3,6 +3,8 @@
 namespace Modules\ProjectManagment\Models;
 
 use App\Models\Concerns\BelongsToWorkspace;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Modules\ProjectManagment\Database\Factories\FieldFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +17,7 @@ use Modules\ProjectManagment\Observers\FormCacheObserver;
 class Field extends Model
 {
     use BelongsToWorkspace;
+    use HasFactory;
     use SoftDeletes;
 
     protected $fillable = [
@@ -70,5 +73,10 @@ class Field extends Model
     public function options(): HasMany
     {
         return $this->hasMany(FieldOption::class)->orderBy('sort_order');
+    }
+
+    protected static function newFactory(): FieldFactory
+    {
+        return FieldFactory::new();
     }
 }

@@ -3,6 +3,8 @@
 namespace Modules\ProjectManagment\Models;
 
 use App\Models\Concerns\BelongsToWorkspace;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Modules\ProjectManagment\Database\Factories\ProjectMemberFactory;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProjectMember extends Model
 {
     use BelongsToWorkspace;
+    use HasFactory;
 
     public const ROLE_ADMIN = 'admin';
 
@@ -62,5 +65,10 @@ class ProjectMember extends Model
         }
 
         return $query;
+    }
+
+    protected static function newFactory(): ProjectMemberFactory
+    {
+        return ProjectMemberFactory::new();
     }
 }

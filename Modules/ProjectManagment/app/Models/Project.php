@@ -3,6 +3,8 @@
 namespace Modules\ProjectManagment\Models;
 
 use App\Models\Concerns\BelongsToWorkspace;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Modules\ProjectManagment\Database\Factories\ProjectFactory;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +21,7 @@ use Modules\ProjectManagment\Observers\FormCacheObserver;
 class Project extends Model
 {
     use BelongsToWorkspace;
+    use HasFactory;
     use SoftDeletes;
 
     protected $fillable = [
@@ -81,5 +84,10 @@ class Project extends Model
         }
 
         return $query;
+    }
+
+    protected static function newFactory(): ProjectFactory
+    {
+        return ProjectFactory::new();
     }
 }

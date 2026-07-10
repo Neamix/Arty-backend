@@ -3,6 +3,8 @@
 namespace Modules\ProjectManagment\Models;
 
 use App\Models\Concerns\BelongsToWorkspace;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Modules\ProjectManagment\Database\Factories\FormFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +15,7 @@ use Modules\ProjectManagment\Observers\FormCacheObserver;
 class Form extends Model
 {
     use BelongsToWorkspace;
+    use HasFactory;
 
     protected $fillable = [
         'workspace_id',
@@ -28,5 +31,10 @@ class Form extends Model
     public function fields(): HasMany
     {
         return $this->hasMany(Field::class)->orderBy('sort_order');
+    }
+
+    protected static function newFactory(): FormFactory
+    {
+        return FormFactory::new();
     }
 }

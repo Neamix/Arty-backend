@@ -22,8 +22,14 @@ trait BelongsToWorkspace
         static::addGlobalScope(new WorkspaceScope);
 
         static::creating(function (Model $model): void {
-            if (empty($model->workspace_id)) {
-                $model->workspace_id = Context::getHidden('active_workspace_id');
+            $activeWorkspaceId = Context::getHidden('active_workspace_id');
+
+            // Inside a workspace-scoped request the active workspace always
+            // wins, so a mass-assigned workspace_id can never escalate into
+            // another workspace. Flows without workspace context (console,
+            // registration, invitation acceptance) keep the supplied value.
+            if ($activeWorkspaceId !== null) {
+                $model->workspace_id = $activeWorkspaceId;
             }
         });
     }

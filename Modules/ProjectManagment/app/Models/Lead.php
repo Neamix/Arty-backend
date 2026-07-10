@@ -3,6 +3,8 @@
 namespace Modules\ProjectManagment\Models;
 
 use App\Models\Concerns\BelongsToWorkspace;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Modules\ProjectManagment\Database\Factories\LeadFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +17,7 @@ use Modules\ProjectManagment\Observers\LeadCacheObserver;
 class Lead extends Model
 {
     use BelongsToWorkspace;
+    use HasFactory;
     use SoftDeletes;
 
     protected $fillable = [
@@ -87,5 +90,10 @@ class Lead extends Model
         }
 
         return (string) ($this->answers->first(fn (LeadAnswer $answer) => filled($answer->value))?->value ?? '');
+    }
+
+    protected static function newFactory(): LeadFactory
+    {
+        return LeadFactory::new();
     }
 }
