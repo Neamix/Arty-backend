@@ -2,115 +2,134 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Modules\ProjectManagment\Models\Field;
+use Modules\ProjectManagment\Models\FieldOption;
+use Modules\ProjectManagment\Models\Form;
 use Modules\ProjectManagment\Models\Lead;
 use Modules\ProjectManagment\Models\Project;
-use Modules\ProjectManagment\Models\Stage;
-use Modules\ProjectManagment\Repositories\LeadRepository;
-use Modules\ProjectManagment\Services\LeadService;
+use Modules\UserManagement\Models\Workspace;
+use Modules\UserManagement\Models\WorkspaceMember;
 
 uses(RefreshDatabase::class);
 
-beforeEach(fn () => $this->markTestSkipped('Lead ordering feature removed: LeadService::move and LeadRepository::nextSortOrder no longer exist.'));
+beforeEach(fn () => Cache::flush());
 
-function makeStage(): Stage
+function createLeadApiFixture(): array
 {
-    $project = Project::factory()->create();
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['owner_id' => $user->id]);
+    WorkspaceMember::create([
+        'workspace_id' => $workspace->id,
+        'user_id' => $user->id,
+        'role' => WorkspaceMember::ROLE_SUPERADMIN,
+    ]);
+    test()->actingAs($user, 'api')->withHeader('X-Workspace-Slug', $workspace->slug);
 
-    return Stage::create([
-        'project_id' => $project->id,
-        'name' => 'Backlog',
+    $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Leads']);
+    $form = Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id]);
+    $title = Field::create([
+        'workspace_id' => $workspace->id,
+        'form_id' => $form->id,
+        'label' => 'Name',
+        'type' => 'text',
         'sort_order' => 1,
+        'default_value' => 'Untitled',
+        'is_title' => true,
     ]);
-}
-
-function makeLead(Stage $stage, int $sortOrder): Lead
-{
-    return Lead::create([
-        'project_id' => $stage->project_id,
-        'stage_id' => $stage->id,
-        'created_by' => User::factory()->create()->id,
-        'sort_order' => $sortOrder,
-    ]);
-}
-
-it('spaces appended leads by the sort gap', function () {
-    $stage = makeStage();
-    $repo = app(LeadRepository::class);
-
-    expect($repo->nextSortOrder($stage->id))->toBe(100000);
-
-    makeLead($stage, 100000);
-    expect($repo->nextSortOrder($stage->id))->toBe(200000);
-
-    makeLead($stage, 200000);
-    expect($repo->nextSortOrder($stage->id))->toBe(300000);
-});
-
-it('averages neighbours when dropping between two cards', function () {
-    $stage = makeStage();
-    $first = makeLead($stage, 100000);
-    $second = makeLead($stage, 200000);
-    $moved = makeLead($stage, 300000);
-
-    app(LeadService::class)->move($moved, $stage->project, $moved->creator, $stage->id, $first->id, $second->id);
-
-    expect($moved->fresh()->sort_order)->toBe(150000);
-});
-
-it('halves the first order when dropping at the top', function () {
-    $stage = makeStage();
-    $first = makeLead($stage, 100000);
-    $moved = makeLead($stage, 200000);
-
-    app(LeadService::class)->move($moved, $stage->project, $moved->creator, $stage->id, null, $first->id);
-
-    expect($moved->fresh()->sort_order)->toBe(50000);
-});
-
-it('appends past the last order when dropping at the bottom', function () {
-    $stage = makeStage();
-    makeLead($stage, 100000);
-    $last = makeLead($stage, 200000);
-    $moved = makeLead($stage, 300000);
-
-    app(LeadService::class)->move($moved, $stage->project, $moved->creator, $stage->id, $last->id, null);
-
-    expect($moved->fresh()->sort_order)->toBe(300000);
-});
-
-it('rebalances the stage when the neighbour gap is too small', function () {
-    $stage = makeStage();
-    $first = makeLead($stage, 100000);
-    $second = makeLead($stage, 110000);
-    $third = makeLead($stage, 120000);
-    $moved = makeLead($stage, 130000);
-
-    app(LeadService::class)->move($moved, $stage->project, $moved->creator, $stage->id, $first->id, $second->id);
-
-    expect($first->fresh()->sort_order)->toBe(100000);
-    expect($second->fresh()->sort_order)->toBe(200000);
-    expect($third->fresh()->sort_order)->toBe(300000);
-    expect($moved->fresh()->sort_order)->toBe(150000);
-
-    $orders = Lead::where('stage_id', $stage->id)
-        ->pluck('sort_order');
-    expect($orders->count())->toBe($orders->unique()->count());
-});
-
-it('moves a lead into another stage between its neighbours', function () {
-    $source = makeStage();
-    $target = Stage::create([
-        'project_id' => $source->project_id,
-        'name' => 'Done',
+    $email = Field::create([
+        'workspace_id' => $workspace->id,
+        'form_id' => $form->id,
+        'label' => 'Email',
+        'type' => 'text',
         'sort_order' => 2,
     ]);
 
-    $moved = makeLead($source, 100000);
-    $a = makeLead($target, 100000);
-    $b = makeLead($target, 200000);
+    return [$workspace, $project, $title, $email, $form];
+}
 
-    app(LeadService::class)->move($moved, $source->project, $moved->creator, $target->id, $a->id, $b->id);
+it('creates a project-owned lead and caches its values', function () {
+    [, $project, $title, $email] = createLeadApiFixture();
 
-    expect($moved->fresh()->stage_id)->toBe($target->id);
-    expect($moved->fresh()->sort_order)->toBe(150000);
+    $response = $this->postJson("/api/v1/projects/{$project->id}/leads", [
+        'due_date' => '2026-07-11 10:00:00',
+        'answers' => [['field_id' => $email->id, 'value' => 'lead@example.com']],
+    ])->assertCreated()
+        ->assertJsonPath('data.title', 'Untitled')
+        ->assertJsonPath('data.project_id', $project->id);
+
+    $leadId = $response->json('data.id');
+
+    expect(Cache::get("lead_values:{$leadId}"))
+        ->toBeArray()
+        ->and(Lead::findOrFail($leadId)->answers()->where('field_id', $title->id)->value('value'))->toBeNull();
+});
+
+it('synchronizes answers and removes omitted non-title answers', function () {
+    [, $project, $title, $email] = createLeadApiFixture();
+    $leadId = $this->postJson("/api/v1/projects/{$project->id}/leads", [
+        'answers' => [
+            ['field_id' => $title->id, 'value' => 'First'],
+            ['field_id' => $email->id, 'value' => 'first@example.com'],
+        ],
+    ])->json('data.id');
+
+    $this->putJson("/api/v1/projects/{$project->id}/leads/{$leadId}", [
+        'answers' => [['field_id' => $title->id, 'value' => 'Updated']],
+    ])->assertOk()
+        ->assertJsonPath('data.title', 'Updated')
+        ->assertJsonCount(1, 'data.answers');
+
+    $this->assertDatabaseMissing('lead_answers', ['lead_id' => $leadId, 'field_id' => $email->id]);
+    expect(Cache::get("lead_values:{$leadId}")['title'])->toBe('Updated');
+});
+
+it('rejects answers for fields outside the project form', function () {
+    [$workspace, $project] = createLeadApiFixture();
+    $otherProject = Project::create(['workspace_id' => $workspace->id, 'title' => 'Other']);
+    $otherForm = Form::create(['workspace_id' => $workspace->id, 'project_id' => $otherProject->id]);
+    $otherField = Field::create([
+        'workspace_id' => $workspace->id,
+        'form_id' => $otherForm->id,
+        'label' => 'Other',
+        'type' => 'text',
+    ]);
+
+    $this->postJson("/api/v1/projects/{$project->id}/leads", [
+        'answers' => [['field_id' => $otherField->id, 'value' => 'Nope']],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['answers']);
+});
+
+it('validates select answers against that fields option values', function () {
+    [$workspace, $project, , , $form] = createLeadApiFixture();
+    $status = Field::create([
+        'workspace_id' => $workspace->id,
+        'form_id' => $form->id,
+        'label' => 'Status',
+        'type' => 'select',
+    ]);
+    FieldOption::create([
+        'workspace_id' => $workspace->id,
+        'field_id' => $status->id,
+        'label' => 'Open',
+        'value' => 'open',
+    ]);
+
+    $this->postJson("/api/v1/projects/{$project->id}/leads", [
+        'answers' => [['field_id' => $status->id, 'value' => 'closed']],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['answers.0.value']);
+
+    $this->postJson("/api/v1/projects/{$project->id}/leads", [
+        'answers' => [['field_id' => $status->id, 'value' => 'open']],
+    ])->assertCreated();
+});
+
+it('returns 404 when a lead is nested under another project', function () {
+    [$workspace, $project] = createLeadApiFixture();
+    $otherProject = Project::create(['workspace_id' => $workspace->id, 'title' => 'Other']);
+    $lead = Lead::create(['workspace_id' => $workspace->id, 'project_id' => $otherProject->id]);
+
+    $this->getJson("/api/v1/projects/{$project->id}/leads/{$lead->id}")->assertNotFound();
 });

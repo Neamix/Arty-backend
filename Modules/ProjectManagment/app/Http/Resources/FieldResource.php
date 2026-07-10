@@ -5,6 +5,7 @@ namespace Modules\ProjectManagment\Http\Resources;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Modules\ProjectManagment\Models\Field;
+use Modules\ProjectManagment\Models\FieldOption;
 
 /**
  * @mixin Field
@@ -22,7 +23,9 @@ class FieldResource extends JsonResource
             'config' => $this->config,
             'default_value' => $this->default_value,
             'is_title' => $this->is_title,
-            'options' => FieldOptionResource::collection($this->whenLoaded('options')),
+            'options' => $this->whenLoaded('options', fn () => $this->options
+                ->map(fn (FieldOption $option) => (new FieldOptionResource($option))->resolve($request))
+                ->all()),
         ];
     }
 }

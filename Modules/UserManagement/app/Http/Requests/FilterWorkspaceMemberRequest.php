@@ -4,6 +4,8 @@ namespace Modules\UserManagement\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Modules\UserManagement\Models\WorkspaceMember;
 
 class FilterWorkspaceMemberRequest extends FormRequest
 {
@@ -19,7 +21,7 @@ class FilterWorkspaceMemberRequest extends FormRequest
     {
         return [
             'email' => ['nullable', 'string', 'max:255'],
-            'role_id' => ['nullable', 'integer', 'exists:roles,id'],
+            'role' => ['nullable', 'string', Rule::in(WorkspaceMember::ROLES)],
         ];
     }
 }

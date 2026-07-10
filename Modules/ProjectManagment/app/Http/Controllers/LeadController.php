@@ -9,50 +9,51 @@ use Modules\ProjectManagment\Http\Requests\FilterLeadRequest;
 use Modules\ProjectManagment\Http\Requests\ShowLeadRequest;
 use Modules\ProjectManagment\Http\Requests\StoreLeadRequest;
 use Modules\ProjectManagment\Http\Requests\UpdateLeadRequest;
-use Modules\ProjectManagment\Http\Resources\LeadResource;
+use Modules\ProjectManagment\Models\Lead;
+use Modules\ProjectManagment\Models\Project;
 use Modules\ProjectManagment\Services\LeadService;
 
 class LeadController extends Controller
 {
     public function __construct(private LeadService $leadService) {}
 
-    public function index(FilterLeadRequest $request): JsonResponse
+    public function index(FilterLeadRequest $request, Project $project): JsonResponse
     {
-        $leads = $this->leadService->filter($request->validated());
+        $leads = $this->leadService->filter($project, $request->validated());
 
-        return LeadResource::collection($leads)->response();
+        return response()->json($leads);
     }
 
-    public function store(StoreLeadRequest $request): JsonResponse
+    public function store(StoreLeadRequest $request, Project $project): JsonResponse
     {
-        $lead = $this->leadService->create($request->validated());
+        $lead = $this->leadService->create($project, $request->validated());
 
         return response()->json([
             'message' => 'Lead created successfully.',
-            'data' => new LeadResource($lead),
+            'data' => $lead,
         ], 201);
     }
 
-    public function show(ShowLeadRequest $request): JsonResponse
+    public function show(Lead $lead): JsonResponse
     {
         return response()->json([
-            'data' => new LeadResource($this->leadService->find($request->validated())),
+            'data' => $this->leadService->find($lead),
         ]);
     }
 
-    public function update(UpdateLeadRequest $request): JsonResponse
+    public function update(UpdateLeadRequest $request, Project $project, Lead $lead): JsonResponse
     {
-        $updated = $this->leadService->update($request->validated());
+        $updated = $this->leadService->update($project, $lead, $request->validated());
 
         return response()->json([
             'message' => 'Lead updated successfully.',
-            'data' => new LeadResource($updated),
+            'data' => $updated,
         ]);
     }
 
-    public function destroy(DestroyLeadRequest $request): JsonResponse
+    public function destroy(DestroyLeadRequest $request, Project $project, Lead $lead): JsonResponse
     {
-        $this->leadService->delete($request->validated());
+        $this->leadService->delete($lead);
 
         return response()->json([
             'message' => 'Lead deleted successfully.',

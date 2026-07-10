@@ -2,11 +2,14 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Modules\ProjectManagment\Models\Project;
 use Modules\UserManagement\Models\Workspace;
 use Modules\UserManagement\Models\WorkspaceMember;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => Cache::flush());
 
 function actingUserWithWorkspace(): array
 {
@@ -18,11 +21,20 @@ function actingUserWithWorkspace(): array
     WorkspaceMember::create([
         'workspace_id' => $workspace->id,
         'user_id' => $user->id,
-        'role_id' => null,
-        'is_owner' => true,
+        'role' => WorkspaceMember::ROLE_SUPERADMIN,
     ]);
 
     return [$user, $workspace];
+}
+
+function validProjectTitleField(): array
+{
+    return [
+        'label' => 'Name',
+        'type' => 'text',
+        'is_title' => true,
+        'default_value' => 'Untitled',
+    ];
 }
 
 it('lists only projects within the user workspaces', function () {
@@ -56,7 +68,7 @@ it('creates a project assigned to the user workspace', function () {
 
     $response = $this->postJson('/api/v1/projects', [
         'title' => 'New Project',
-        'fields' => [['label' => 'Name', 'type' => 'text']],
+        'fields' => [validProjectTitleField()],
     ]);
 
     $response->assertCreated()->assertJsonPath('data.title', 'New Project');
@@ -65,7 +77,29 @@ it('creates a project assigned to the user workspace', function () {
         'workspace_id' => $workspace->id,
         'title' => 'New Project',
     ]);
+
+    $project = Project::where('title', 'New Project')->firstOrFail();
+    expect(Cache::get("form:{$project->id}")['fields'][0]['label'])->toBe('Name');
 });
+
+it('requires exactly one title field with a default value', function (array $fields) {
+    actingUserWithWorkspace();
+
+    $this->postJson('/api/v1/projects', [
+        'title' => 'Invalid Title Fields',
+        'fields' => $fields,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['fields']);
+})->with([
+    'no title' => [[['label' => 'Name', 'type' => 'text']]],
+    'two titles' => [[
+        validProjectTitleField(),
+        [...validProjectTitleField(), 'label' => 'Second'],
+    ]],
+    'blank default' => [[
+        [...validProjectTitleField(), 'default_value' => ''],
+    ]],
+]);
 
 it('rejects creating a project without form fields', function () {
     actingUserWithWorkspace();
@@ -81,6 +115,7 @@ it('creates option records for choice fields on project creation', function () {
     $this->postJson('/api/v1/projects', [
         'title' => 'With Choices',
         'fields' => [
+            validProjectTitleField(),
             [
                 'label' => 'Interests',
                 'type' => 'checkbox',
@@ -102,10 +137,38 @@ it('rejects a choice field without options on project creation', function () {
 
     $this->postJson('/api/v1/projects', [
         'title' => 'Broken Choices',
-        'fields' => [['label' => 'Interests', 'type' => 'checkbox']],
+        'fields' => [
+            validProjectTitleField(),
+            ['label' => 'Interests', 'type' => 'checkbox'],
+        ],
     ])->assertUnprocessable()
-        ->assertJsonValidationErrors(['fields.0.options']);
+        ->assertJsonValidationErrors(['fields.1.options']);
 });
+
+it('rejects invalid select defaults and duplicate option values', function (array $selectField, string $error) {
+    actingUserWithWorkspace();
+
+    $this->postJson('/api/v1/projects', [
+        'title' => 'Invalid Select',
+        'fields' => [validProjectTitleField(), $selectField],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors([$error]);
+})->with([
+    'invalid default' => [[
+        'label' => 'Status',
+        'type' => 'select',
+        'default_value' => 'closed',
+        'options' => [['label' => 'Open', 'value' => 'open']],
+    ], 'fields.1.default_value'],
+    'duplicate values' => [[
+        'label' => 'Status',
+        'type' => 'select',
+        'options' => [
+            ['label' => 'Open', 'value' => 'open'],
+            ['label' => 'Also Open', 'value' => 'open'],
+        ],
+    ], 'fields.1.options'],
+]);
 
 it('ignores a client supplied workspace_id and uses the user workspace', function () {
     [$user, $workspace] = actingUserWithWorkspace();
@@ -115,7 +178,7 @@ it('ignores a client supplied workspace_id and uses the user workspace', functio
     $this->postJson('/api/v1/projects', [
         'title' => 'Forced',
         'workspace_id' => $otherWorkspace->id,
-        'fields' => [['label' => 'Name', 'type' => 'text']],
+        'fields' => [validProjectTitleField()],
     ])->assertCreated();
 
     $this->assertDatabaseHas('projects', [

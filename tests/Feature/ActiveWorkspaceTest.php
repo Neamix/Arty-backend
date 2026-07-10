@@ -17,8 +17,8 @@ function userInTwoWorkspaces(): array
     $second = Workspace::factory()->create(['owner_id' => $user->id]);
 
     WorkspaceMember::insert([
-        ['workspace_id' => $first->id, 'user_id' => $user->id, 'role_id' => null, 'is_owner' => true],
-        ['workspace_id' => $second->id, 'user_id' => $user->id, 'role_id' => null, 'is_owner' => true],
+        ['workspace_id' => $first->id, 'user_id' => $user->id, 'role' => WorkspaceMember::ROLE_SUPERADMIN],
+        ['workspace_id' => $second->id, 'user_id' => $user->id, 'role' => WorkspaceMember::ROLE_SUPERADMIN],
     ]);
 
     test()->actingAs($user, 'api');
@@ -45,7 +45,12 @@ it('assigns new records to the workspace named in the X-Workspace-Slug header', 
     $this->withHeader('X-Workspace-Slug', $second->slug)
         ->postJson('/api/v1/projects', [
             'title' => 'Created In Second',
-            'fields' => [['label' => 'Name', 'type' => 'text']],
+            'fields' => [[
+                'label' => 'Name',
+                'type' => 'text',
+                'is_title' => true,
+                'default_value' => 'Untitled',
+            ]],
         ])->assertCreated();
 
     $this->assertDatabaseHas('projects', [

@@ -6,9 +6,10 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Modules\UserManagement\Models\WorkspaceMember;
 use Modules\UserManagement\Repositories\WorkspaceInvitationRepository;
 
-class InviteWorkspaceMemberRequest extends WorkspaceOwnerRequest
+class InviteWorkspaceMemberRequest extends WorkspaceAdminRequest
 {
     protected function prepareForValidation(): void
     {
@@ -24,11 +25,7 @@ class InviteWorkspaceMemberRequest extends WorkspaceOwnerRequest
     {
         return [
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-            'role_id' => [
-                'required',
-                'integer',
-                Rule::exists('roles', 'id')->where('workspace_id', $this->workspaceId()),
-            ],
+            'role' => ['required', 'string', Rule::in(WorkspaceMember::ASSIGNABLE_ROLES)],
         ];
     }
 

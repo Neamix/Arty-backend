@@ -12,11 +12,10 @@ class LeadRepository
     public function filter(array $filters, int $perPage = 30): CursorPaginator
     {
         $query = $this->lead->filter($filters)
-            ->with('answers.field')
             ->when(
                 ($filters['sort'] ?? null) === 'due_date',
-                fn ($query) => $query->orderBy('leads.due_date')->orderBy('leads.id'),
-                fn ($query) => $query->orderByDesc('leads.created_at')->orderByDesc('leads.id'),
+                fn ($query) => $query->orderBy('due_date')->orderBy('id'),
+                fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'),
             );
 
         return $query->cursorPaginate($perPage);
@@ -24,7 +23,7 @@ class LeadRepository
 
     public function find(int $id): Lead
     {
-        return $this->lead->with('answers.field')->findOrFail($id);
+        return $this->lead->findOrFail($id);
     }
 
     public function create(array $data): Lead
@@ -44,23 +43,10 @@ class LeadRepository
         $lead->delete();
     }
 
-    public function countsByStage(array $stageIds): array
-    {
-        if (empty($stageIds)) {
-            return [];
-        }
-
-        return $this->lead
-            ->whereIn('stage_id', $stageIds)
-            ->selectRaw('stage_id, COUNT(*) as aggregate')
-            ->groupBy('stage_id')
-            ->pluck('aggregate', 'stage_id')
-            ->all();
-    }
-
     public function syncAnswers(Lead $lead, array $answers): void
     {
         $rows = [];
+        $now = now();
 
         foreach ($answers as $fieldId => $value) {
             $rows[] = [
@@ -68,13 +54,18 @@ class LeadRepository
                 'lead_id' => $lead->id,
                 'field_id' => $fieldId,
                 'value' => $value,
+                'created_at' => $now,
+                'updated_at' => $now,
             ];
         }
 
+        $lead->answers()->whereNotIn('field_id', array_keys($answers))->delete();
+
         if ($rows !== []) {
-            $lead->answers()->upsert($rows, ['lead_id', 'field_id'], ['value']);
+            $lead->answers()->upsert($rows, ['lead_id', 'field_id'], ['value', 'updated_at']);
         }
 
-        $lead->load('answers.field');
+        $lead->touch();
+        $lead->unsetRelation('answers');
     }
 }

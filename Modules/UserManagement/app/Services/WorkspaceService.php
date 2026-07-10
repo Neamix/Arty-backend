@@ -5,6 +5,7 @@ namespace Modules\UserManagement\Services;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Modules\UserManagement\Models\Workspace;
+use Modules\UserManagement\Models\WorkspaceMember;
 use Modules\UserManagement\Repositories\WorkspaceMemberRepository;
 use Modules\UserManagement\Repositories\WorkspaceRepository;
 
@@ -28,8 +29,7 @@ class WorkspaceService
         $this->workspaceMemberRepository->create([
             'workspace_id' => $workspace->id,
             'user_id' => $owner->id,
-            'role_id' => null,
-            'is_owner' => true,
+            'role' => WorkspaceMember::ROLE_SUPERADMIN,
         ]);
 
         return $workspace;

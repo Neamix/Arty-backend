@@ -3,9 +3,10 @@
 namespace Modules\ProjectManagment\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+use Modules\ProjectManagment\Models\Field;
+use Modules\ProjectManagment\Models\FieldOption;
 
 class FieldOptionRequest extends FormRequest
 {
@@ -14,45 +15,38 @@ class FieldOptionRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'field_id' => $this->route('field'),
-            'option_id' => $this->route('option'),
-        ]);
-    }
-
     /**
      * @return array<string, array<int, ValidationRule|string>>
      */
     public function rules(): array
     {
-        return $this->ownershipRules();
+        return [];
     }
 
     /**
      * @return array<string, array<int, ValidationRule|string>>
      */
-    protected function ownershipRules(): array
+    public function after(): array
     {
-        $rules = [
-            'field_id' => [
-                'required',
-                Rule::exists('fields', 'id')->where(function (Builder $query): void {
-                    $query->whereIn('form_id', function (Builder $sub): void {
-                        $sub->select('id')->from('forms')->where('project_id', $this->route('project'));
-                    });
-                }),
-            ],
+        return [
+            function (Validator $validator): void {
+                if (! $this->isMethod('DELETE')) {
+                    return;
+                }
+
+                /** @var Field $field */
+                $field = $this->route('field');
+                /** @var FieldOption $option */
+                $option = $this->route('option');
+
+                if (in_array($field->type, ['select', 'checkbox'], true) && $field->options()->count() <= 1) {
+                    $validator->errors()->add('option', 'A choice field must keep at least one option.');
+                }
+
+                if ($field->type === 'select' && $field->default_value === $option->value) {
+                    $validator->errors()->add('option', 'The default select option cannot be deleted.');
+                }
+            },
         ];
-
-        if ($this->route('option') !== null) {
-            $rules['option_id'] = [
-                'required',
-                Rule::exists('field_options', 'id')->where('field_id', $this->route('field')),
-            ];
-        }
-
-        return $rules;
     }
 }

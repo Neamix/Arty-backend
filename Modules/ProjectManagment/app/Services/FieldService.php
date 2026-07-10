@@ -3,7 +3,6 @@
 namespace Modules\ProjectManagment\Services;
 
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Modules\ProjectManagment\Models\Field;
@@ -25,11 +24,9 @@ class FieldService
         return $this->fieldRepository->filter([...$filters, 'form_id' => $form->id]);
     }
 
-    public function find(int $projectId, int $fieldId): Field
+    public function find(Field $field): Field
     {
-        $form = $this->formService->findOrCreate($projectId);
-
-        return $this->findForForm($form, $fieldId)->load('options');
+        return $field->load('options');
     }
 
     public function createMany(Form $form, array $fields): void
@@ -94,6 +91,7 @@ class FieldService
 
             if ($field->is_title) {
                 $this->fieldRepository->clearTitleFlag($form->id, $field->id);
+                $field->touch();
             }
 
             if (! empty($data['options'])) {
@@ -104,16 +102,22 @@ class FieldService
         });
     }
 
-    public function update(int $projectId, int $fieldId, array $data): Field
+    public function update(Field $field, array $data): Field
     {
-        $form = $this->formService->findOrCreate($projectId);
-        $field = $this->findForForm($form, $fieldId);
+        $type = $data['type'] ?? $field->type;
+
+        if (! in_array($type, ['select', 'checkbox'], true)
+            && in_array($field->type, ['select', 'checkbox'], true)
+            && ! array_key_exists('options', $data)) {
+            $data['options'] = [];
+        }
 
         return DB::transaction(function () use ($field, $data) {
             $field = $this->fieldRepository->update($field, Arr::only($data, ['label', 'type', 'is_required', 'sort_order', 'config', 'default_value', 'is_title']));
 
             if ($field->is_title) {
                 $this->fieldRepository->clearTitleFlag($field->form_id, $field->id);
+                $field->touch();
             }
 
             if (array_key_exists('options', $data)) {
@@ -124,22 +128,8 @@ class FieldService
         });
     }
 
-    public function delete(int $projectId, int $fieldId): void
+    public function delete(Field $field): void
     {
-        $form = $this->formService->findOrCreate($projectId);
-        $field = $this->findForForm($form, $fieldId);
-
         $this->fieldRepository->delete($field);
-    }
-
-    private function findForForm(Form $form, int $fieldId): Field
-    {
-        $field = $this->fieldRepository->find($fieldId);
-
-        if ($field->form_id !== $form->id) {
-            throw new ModelNotFoundException;
-        }
-
-        return $field;
     }
 }

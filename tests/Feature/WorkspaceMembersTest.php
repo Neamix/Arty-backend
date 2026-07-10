@@ -6,14 +6,13 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Laravel\Passport\ClientRepository;
 use Modules\UserManagement\Events\WorkspaceInvitationCreated;
-use Modules\UserManagement\Models\Role;
 use Modules\UserManagement\Models\Workspace;
 use Modules\UserManagement\Models\WorkspaceInvitation;
 use Modules\UserManagement\Models\WorkspaceMember;
 
 uses(RefreshDatabase::class);
 
-function actingWorkspaceOwner(): array
+function actingWorkspaceSuperadmin(): array
 {
     app(ClientRepository::class)->createPersonalAccessGrantClient('Test Personal Access Client', 'users');
 
@@ -25,50 +24,42 @@ function actingWorkspaceOwner(): array
     WorkspaceMember::create([
         'workspace_id' => $workspace->id,
         'user_id' => $user->id,
-        'role_id' => null,
-        'is_owner' => true,
+        'role' => WorkspaceMember::ROLE_SUPERADMIN,
     ]);
 
     return [$user, $workspace];
 }
 
-it('creates a workspace role with selected permissions', function () {
-    actingWorkspaceOwner();
+function addWorkspaceMember(Workspace $workspace, string $role = WorkspaceMember::ROLE_MEMBER): User
+{
+    $member = User::factory()->create();
 
-    $response = $this->postJson('/api/v1/roles', [
-        'name' => 'Manager',
-        'permissions' => ['projects.view', 'projects.write'],
-    ]);
-
-    $response->assertCreated()
-        ->assertJsonPath('data.name', 'Manager')
-        ->assertJsonPath('data.permissions.0', 'projects.view')
-        ->assertJsonPath('data.permissions.1', 'projects.write');
-});
-
-it('invites a new member with the admin selected role', function () {
-    [$owner, $workspace] = actingWorkspaceOwner();
-    Event::fake([WorkspaceInvitationCreated::class]);
-
-    $role = Role::create([
+    WorkspaceMember::create([
         'workspace_id' => $workspace->id,
-        'name' => 'Sales',
-        'guard_name' => 'api',
+        'user_id' => $member->id,
+        'role' => $role,
     ]);
+
+    return $member;
+}
+
+it('invites a new member with the admin role', function () {
+    [$owner, $workspace] = actingWorkspaceSuperadmin();
+    Event::fake([WorkspaceInvitationCreated::class]);
 
     $response = $this->postJson('/api/v1/members/invite', [
         'email' => 'invitee@example.com',
-        'role_id' => $role->id,
+        'role' => WorkspaceMember::ROLE_ADMIN,
     ]);
 
     $response->assertCreated()
         ->assertJsonPath('data.email', 'invitee@example.com')
-        ->assertJsonPath('data.role.id', $role->id);
+        ->assertJsonPath('data.role', WorkspaceMember::ROLE_ADMIN);
 
     $this->assertDatabaseHas('workspace_invitations', [
         'workspace_id' => $workspace->id,
         'email' => 'invitee@example.com',
-        'role_id' => $role->id,
+        'role' => WorkspaceMember::ROLE_ADMIN,
         'invited_by' => $owner->id,
         'accepted_at' => null,
     ]);
@@ -77,18 +68,12 @@ it('invites a new member with the admin selected role', function () {
 });
 
 it('registers a new user through an invitation token', function () {
-    [, $workspace] = actingWorkspaceOwner();
+    [, $workspace] = actingWorkspaceSuperadmin();
     Event::fake([WorkspaceInvitationCreated::class]);
-
-    $role = Role::create([
-        'workspace_id' => $workspace->id,
-        'name' => 'Agent',
-        'guard_name' => 'api',
-    ]);
 
     $this->postJson('/api/v1/members/invite', [
         'email' => 'new-user@example.com',
-        'role_id' => $role->id,
+        'role' => WorkspaceMember::ROLE_MEMBER,
     ])->assertCreated();
 
     $plainToken = null;
@@ -116,8 +101,7 @@ it('registers a new user through an invitation token', function () {
     $this->assertDatabaseHas('workspace_members', [
         'workspace_id' => $workspace->id,
         'user_id' => $createdUser->id,
-        'role_id' => $role->id,
-        'is_owner' => false,
+        'role' => WorkspaceMember::ROLE_MEMBER,
     ]);
 
     $this->assertDatabaseMissing('workspace_invitations', [
@@ -127,90 +111,73 @@ it('registers a new user through an invitation token', function () {
     ]);
 });
 
-it('prevents removing the last workspace owner', function () {
-    [$owner] = actingWorkspaceOwner();
+it('prevents removing the last workspace superadmin', function () {
+    [$owner] = actingWorkspaceSuperadmin();
 
     $this->deleteJson("/api/v1/members/{$owner->id}")
         ->assertUnprocessable();
 });
 
-it('forbids non-owners from inviting members', function () {
-    [, $workspace] = actingWorkspaceOwner();
+it('forbids members from inviting', function () {
+    [, $workspace] = actingWorkspaceSuperadmin();
 
-    $member = User::factory()->create();
-    WorkspaceMember::create([
-        'workspace_id' => $workspace->id,
-        'user_id' => $member->id,
-        'role_id' => null,
-        'is_owner' => false,
-    ]);
+    $member = addWorkspaceMember($workspace);
     test()->actingAs($member, 'api');
-
-    $role = Role::create(['workspace_id' => $workspace->id, 'name' => 'Sales', 'guard_name' => 'api']);
 
     $this->postJson('/api/v1/members/invite', [
         'email' => 'someone@example.com',
-        'role_id' => $role->id,
+        'role' => WorkspaceMember::ROLE_MEMBER,
     ])->assertForbidden();
 });
 
 it('rejects inviting an email that belongs to an existing user', function () {
-    [$owner, $workspace] = actingWorkspaceOwner();
-
-    $role = Role::create(['workspace_id' => $workspace->id, 'name' => 'Sales', 'guard_name' => 'api']);
+    [$owner] = actingWorkspaceSuperadmin();
 
     $this->postJson('/api/v1/members/invite', [
         'email' => $owner->email,
-        'role_id' => $role->id,
+        'role' => WorkspaceMember::ROLE_MEMBER,
     ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
 });
 
 it('rejects inviting an email that already has a pending invitation', function () {
-    [, $workspace] = actingWorkspaceOwner();
+    actingWorkspaceSuperadmin();
     Event::fake([WorkspaceInvitationCreated::class]);
-
-    $role = Role::create(['workspace_id' => $workspace->id, 'name' => 'Sales', 'guard_name' => 'api']);
 
     $this->postJson('/api/v1/members/invite', [
         'email' => 'pending@example.com',
-        'role_id' => $role->id,
+        'role' => WorkspaceMember::ROLE_MEMBER,
     ])->assertCreated();
 
     $this->postJson('/api/v1/members/invite', [
         'email' => 'pending@example.com',
-        'role_id' => $role->id,
+        'role' => WorkspaceMember::ROLE_MEMBER,
     ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
 });
 
-it('rejects a role belonging to another workspace', function () {
-    actingWorkspaceOwner();
-
-    $otherOwner = User::factory()->create();
-    $otherWorkspace = Workspace::factory()->create(['owner_id' => $otherOwner->id]);
-    $foreignRole = Role::create(['workspace_id' => $otherWorkspace->id, 'name' => 'Spy', 'guard_name' => 'api']);
+it('rejects inviting with the superadmin role', function () {
+    actingWorkspaceSuperadmin();
 
     $this->postJson('/api/v1/members/invite', [
         'email' => 'someone@example.com',
-        'role_id' => $foreignRole->id,
+        'role' => WorkspaceMember::ROLE_SUPERADMIN,
     ])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors('role_id');
+        ->assertJsonValidationErrors('role');
 });
 
 it('rejects an expired invitation token', function () {
-    [$owner, $workspace] = actingWorkspaceOwner();
+    [$owner, $workspace] = actingWorkspaceSuperadmin();
 
-    $role = Role::create(['workspace_id' => $workspace->id, 'name' => 'Sales', 'guard_name' => 'api']);
     $plainToken = Str::random(64);
 
     WorkspaceInvitation::create([
         'workspace_id' => $workspace->id,
         'email' => 'expired@example.com',
-        'role_id' => $role->id,
+        'role' => WorkspaceMember::ROLE_MEMBER,
         'invited_by' => $owner->id,
         'token' => hash('sha256', $plainToken),
         'expires_at' => now()->subDay(),
@@ -222,15 +189,14 @@ it('rejects an expired invitation token', function () {
 });
 
 it('rejects an already accepted invitation token', function () {
-    [$owner, $workspace] = actingWorkspaceOwner();
+    [$owner, $workspace] = actingWorkspaceSuperadmin();
 
-    $role = Role::create(['workspace_id' => $workspace->id, 'name' => 'Sales', 'guard_name' => 'api']);
     $plainToken = Str::random(64);
 
     $invitation = WorkspaceInvitation::create([
         'workspace_id' => $workspace->id,
         'email' => 'accepted@example.com',
-        'role_id' => $role->id,
+        'role' => WorkspaceMember::ROLE_MEMBER,
         'invited_by' => $owner->id,
         'token' => hash('sha256', $plainToken),
         'expires_at' => now()->addDay(),

@@ -4,28 +4,31 @@ namespace Modules\ProjectManagment\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Modules\ProjectManagment\Http\Requests\DestroyFieldRequest;
 use Modules\ProjectManagment\Http\Requests\FilterFieldRequest;
 use Modules\ProjectManagment\Http\Requests\StoreFieldRequest;
 use Modules\ProjectManagment\Http\Requests\UpdateFieldRequest;
 use Modules\ProjectManagment\Http\Resources\FieldResource;
+use Modules\ProjectManagment\Models\Field;
+use Modules\ProjectManagment\Models\Project;
 use Modules\ProjectManagment\Services\FieldService;
 
 class FieldController extends Controller
 {
     public function __construct(private FieldService $fieldService) {}
 
-    public function index(FilterFieldRequest $request, int $project): JsonResponse
+    public function index(FilterFieldRequest $request, Project $project): JsonResponse
     {
-        $fields = $this->fieldService->filter($project, $request->validated());
+        $fields = $this->fieldService->filter($project->id, $request->validated());
 
         return response()->json([
             'data' => FieldResource::collection($fields),
         ]);
     }
 
-    public function store(StoreFieldRequest $request, int $project): JsonResponse
+    public function store(StoreFieldRequest $request, Project $project): JsonResponse
     {
-        $field = $this->fieldService->create($project, $request->validated());
+        $field = $this->fieldService->create($project->id, $request->validated());
 
         return response()->json([
             'message' => 'Field created successfully.',
@@ -33,16 +36,16 @@ class FieldController extends Controller
         ], 201);
     }
 
-    public function show(int $project, int $field): JsonResponse
+    public function show(Project $project, Field $field): JsonResponse
     {
         return response()->json([
-            'data' => new FieldResource($this->fieldService->find($project, $field)),
+            'data' => new FieldResource($this->fieldService->find($field)),
         ]);
     }
 
-    public function update(UpdateFieldRequest $request, int $project, int $field): JsonResponse
+    public function update(UpdateFieldRequest $request, Project $project, Field $field): JsonResponse
     {
-        $updated = $this->fieldService->update($project, $field, $request->validated());
+        $updated = $this->fieldService->update($field, $request->validated());
 
         return response()->json([
             'message' => 'Field updated successfully.',
@@ -50,9 +53,9 @@ class FieldController extends Controller
         ]);
     }
 
-    public function destroy(int $project, int $field): JsonResponse
+    public function destroy(DestroyFieldRequest $request, Project $project, Field $field): JsonResponse
     {
-        $this->fieldService->delete($project, $field);
+        $this->fieldService->delete($field);
 
         return response()->json([
             'message' => 'Field deleted successfully.',

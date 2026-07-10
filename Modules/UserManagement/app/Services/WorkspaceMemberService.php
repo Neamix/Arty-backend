@@ -20,7 +20,7 @@ class WorkspaceMemberService
         $member = $this->workspaceMemberRepository->findByUser($memberUserId);
 
         return $this->workspaceMemberRepository->update($member, [
-            'role_id' => $data['role_id'],
+            'role' => $data['role'],
         ]);
     }
 

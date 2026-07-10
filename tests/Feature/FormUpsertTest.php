@@ -2,12 +2,17 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Modules\ProjectManagment\Models\Field;
+use Modules\ProjectManagment\Models\FieldOption;
 use Modules\ProjectManagment\Models\Form;
 use Modules\ProjectManagment\Models\Project;
 use Modules\UserManagement\Models\Workspace;
 use Modules\UserManagement\Models\WorkspaceMember;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => Cache::flush());
 
 function actingFormUserWithWorkspace(): array
 {
@@ -19,8 +24,7 @@ function actingFormUserWithWorkspace(): array
     WorkspaceMember::create([
         'workspace_id' => $workspace->id,
         'user_id' => $user->id,
-        'role_id' => null,
-        'is_owner' => true,
+        'role' => WorkspaceMember::ROLE_SUPERADMIN,
     ]);
 
     return [$user, $workspace];
@@ -31,7 +35,12 @@ it('creates a form when a project is created', function () {
 
     $this->postJson('/api/v1/projects', [
         'title' => 'With Form',
-        'fields' => [['label' => 'Name', 'type' => 'text']],
+        'fields' => [[
+            'label' => 'Name',
+            'type' => 'text',
+            'is_title' => true,
+            'default_value' => 'Untitled',
+        ]],
     ])->assertCreated();
 
     $project = Project::where('title', 'With Form')->firstOrFail();
@@ -51,6 +60,28 @@ it('updates an existing form through the upsert endpoint', function () {
 
     $this->assertDatabaseHas('forms', ['project_id' => $project->id, 'name' => 'New']);
     $this->assertDatabaseCount('forms', 1);
+});
+
+it('resolves a form by project id and refreshes its cache', function () {
+    [$user, $workspace] = actingFormUserWithWorkspace();
+
+    $unrelatedProject = Project::create(['workspace_id' => $workspace->id, 'title' => 'Unrelated']);
+    Form::create(['workspace_id' => $workspace->id, 'project_id' => $unrelatedProject->id, 'name' => 'Other']);
+    Project::create(['workspace_id' => $workspace->id, 'title' => 'Formless Spacer']);
+    $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Target']);
+    $form = Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id, 'name' => 'Target Form']);
+
+    expect($form->id)->not->toBe($project->id);
+
+    $this->getJson("/api/v1/projects/{$project->id}/form")
+        ->assertOk()
+        ->assertJsonPath('data.id', $form->id)
+        ->assertJsonPath('data.name', 'Target Form');
+
+    $this->putJson("/api/v1/projects/{$project->id}/form", ['name' => 'Cached Name'])
+        ->assertOk();
+
+    expect(Cache::get("form:{$project->id}")['name'])->toBe('Cached Name');
 });
 
 it('creates the form through the upsert endpoint when missing', function () {
@@ -75,4 +106,120 @@ it('rejects upserting a form on a project from another workspace', function () {
         ->assertNotFound();
 
     $this->assertDatabaseMissing('forms', ['project_id' => $foreign->id]);
+});
+
+it('refreshes the form cache after field and option mutations', function () {
+    [$user, $workspace] = actingFormUserWithWorkspace();
+    $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Cached Form']);
+    $form = Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id]);
+    $field = Field::create([
+        'workspace_id' => $workspace->id,
+        'form_id' => $form->id,
+        'label' => 'Status',
+        'type' => 'select',
+    ]);
+    $option = FieldOption::create([
+        'workspace_id' => $workspace->id,
+        'field_id' => $field->id,
+        'label' => 'New',
+        'value' => 'new',
+    ]);
+
+    $this->getJson("/api/v1/projects/{$project->id}/form")->assertOk();
+    $this->patchJson("/api/v1/projects/{$project->id}/fields/{$field->id}", [
+        'label' => 'Pipeline Status',
+    ])->assertOk();
+    $this->patchJson("/api/v1/projects/{$project->id}/fields/{$field->id}/options/{$option->id}", [
+        'label' => 'Open',
+    ])->assertOk();
+
+    $cached = Cache::get("form:{$project->id}");
+    expect($cached['fields'][0]['label'])->toBe('Pipeline Status')
+        ->and($cached['fields'][0]['options'][0]['label'])->toBe('Open');
+});
+
+it('rejects an option nested through a field from another project', function () {
+    [$user, $workspace] = actingFormUserWithWorkspace();
+    $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'First']);
+    Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id]);
+    $otherProject = Project::create(['workspace_id' => $workspace->id, 'title' => 'Other']);
+    $otherForm = Form::create(['workspace_id' => $workspace->id, 'project_id' => $otherProject->id]);
+    $foreignField = Field::create([
+        'workspace_id' => $workspace->id,
+        'form_id' => $otherForm->id,
+        'label' => 'Status',
+        'type' => 'select',
+    ]);
+
+    $this->postJson("/api/v1/projects/{$project->id}/fields/{$foreignField->id}/options", [
+        'label' => 'Nope',
+        'value' => 'nope',
+    ])->assertNotFound();
+});
+
+it('keeps exactly one cached title field when title ownership changes', function () {
+    [$user, $workspace] = actingFormUserWithWorkspace();
+    $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Titles']);
+    $form = Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id]);
+    Field::create([
+        'workspace_id' => $workspace->id,
+        'form_id' => $form->id,
+        'label' => 'Old Title',
+        'type' => 'text',
+        'default_value' => 'Old',
+        'is_title' => true,
+    ]);
+    $newTitle = Field::create([
+        'workspace_id' => $workspace->id,
+        'form_id' => $form->id,
+        'label' => 'New Title',
+        'type' => 'text',
+    ]);
+
+    $this->patchJson("/api/v1/projects/{$project->id}/fields/{$newTitle->id}", [
+        'is_title' => true,
+        'default_value' => 'New',
+    ])->assertOk();
+
+    expect(Field::where('form_id', $form->id)->where('is_title', true)->count())->toBe(1)
+        ->and(collect(Cache::get("form:{$project->id}")['fields'])->where('is_title', true)->count())->toBe(1);
+});
+
+it('validates title and last-choice-option deletion in requests', function () {
+    [$user, $workspace] = actingFormUserWithWorkspace();
+    $project = Project::create(['workspace_id' => $workspace->id, 'title' => 'Validation']);
+    $form = Form::create(['workspace_id' => $workspace->id, 'project_id' => $project->id]);
+    $title = Field::create([
+        'workspace_id' => $workspace->id,
+        'form_id' => $form->id,
+        'label' => 'Title',
+        'type' => 'text',
+        'default_value' => 'Untitled',
+        'is_title' => true,
+    ]);
+    $select = Field::create([
+        'workspace_id' => $workspace->id,
+        'form_id' => $form->id,
+        'label' => 'Status',
+        'type' => 'select',
+    ]);
+    $option = FieldOption::create([
+        'workspace_id' => $workspace->id,
+        'field_id' => $select->id,
+        'label' => 'Open',
+        'value' => 'open',
+    ]);
+
+    $this->patchJson("/api/v1/projects/{$project->id}/fields/{$title->id}", [
+        'is_title' => false,
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['is_title']);
+
+    $this->deleteJson("/api/v1/projects/{$project->id}/fields/{$title->id}")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['field']);
+
+    $this->deleteJson("/api/v1/projects/{$project->id}/fields/{$select->id}/options/{$option->id}")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['option']);
 });

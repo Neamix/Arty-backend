@@ -11,12 +11,13 @@ return new class extends Migration
         Schema::create('leads', function (Blueprint $table) {
             $table->id();
             $table->foreignId('workspace_id')->constrained('workspaces')->cascadeOnDelete();
-            $table->foreignId('stage_id')->constrained('stages')->cascadeOnDelete();
+            $table->foreignId('project_id')->constrained('projects')->cascadeOnDelete();
             $table->dateTime('due_date')->nullable();
             $table->timestamps();
 
             $table->index('workspace_id');
-            $table->index('stage_id');
+            $table->index(['project_id', 'created_at', 'id'], 'leads_project_created_index');
+            $table->index(['project_id', 'due_date', 'id'], 'leads_project_due_index');
         });
     }
 

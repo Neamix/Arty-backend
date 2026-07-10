@@ -16,13 +16,13 @@ class LeadResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'stage_id' => $this->stage_id,
+            'project_id' => $this->project_id,
             'title' => $this->title(),
             'due_date' => $this->due_date?->toIso8601String(),
             'answers' => $this->answers->map(fn (LeadAnswer $answer) => [
                 'field_id' => $answer->field_id,
                 'value' => $answer->value,
-            ])->values(),
+            ])->values()->all(),
         ];
     }
 }

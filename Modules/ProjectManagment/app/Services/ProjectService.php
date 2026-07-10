@@ -8,15 +8,14 @@ use Illuminate\Support\Facades\DB;
 use Modules\ProjectManagment\Models\Project;
 use Modules\ProjectManagment\Repositories\FormRepository;
 use Modules\ProjectManagment\Repositories\ProjectRepository;
-use Modules\ProjectManagment\Repositories\StageRepository;
 
 class ProjectService
 {
     public function __construct(
         private ProjectRepository $projectRepository,
         private FormRepository $formRepository,
-        private StageRepository $stageRepository,
         private FieldService $fieldService,
+        private FormCacheService $formCache,
     ) {}
 
     public function filter(array $filters): Collection
@@ -31,18 +30,20 @@ class ProjectService
 
     public function create(array $data): Project
     {
-        return DB::transaction(function () use ($data) {
+        $project = DB::transaction(function () use ($data) {
             $fields = Arr::pull($data, 'fields', []);
 
             $project = $this->projectRepository->create($data);
 
             $form = $this->formRepository->create(['project_id' => $project->id]);
-            $this->stageRepository->create(['project_id' => $project->id, 'name' => 'drafted', 'sort_order' => 1]);
-
             $this->fieldService->createMany($form, $fields);
 
             return $project;
         });
+
+        $this->formCache->refresh($project->id);
+
+        return $project;
     }
 
     public function update(int $id, array $data): Project

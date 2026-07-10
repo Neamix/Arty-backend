@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\ProjectManagment\Observers\BoardCacheObserver;
+use Modules\ProjectManagment\Observers\FormCacheObserver;
 
-#[ObservedBy(BoardCacheObserver::class)]
+#[ObservedBy(FormCacheObserver::class)]
 class FieldOption extends Model
 {
     use BelongsToWorkspace;

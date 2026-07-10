@@ -5,8 +5,6 @@ use Modules\UserManagement\Http\Controllers\AuthController;
 use Modules\UserManagement\Http\Controllers\EmailVerificationController;
 use Modules\UserManagement\Http\Controllers\ForgotPasswordController;
 use Modules\UserManagement\Http\Controllers\GoogleAuthController;
-use Modules\UserManagement\Http\Controllers\PermissionController;
-use Modules\UserManagement\Http\Controllers\RoleController;
 use Modules\UserManagement\Http\Controllers\WorkspaceInvitationController;
 use Modules\UserManagement\Http\Controllers\WorkspaceMemberController;
 
@@ -63,14 +61,5 @@ Route::prefix('v1')->group(function () {
         Route::post('members/invite', [WorkspaceMemberController::class, 'invite'])->name('members.invite');
         Route::patch('members/{user}/role', [WorkspaceMemberController::class, 'updateRole'])->name('members.role.update');
         Route::delete('members/{user}', [WorkspaceMemberController::class, 'destroy'])->name('members.destroy');
-
-        Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
-        Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
-        Route::get('roles/{role}', [RoleController::class, 'show'])->name('roles.show');
-        Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
-        Route::patch('roles/{role}', [RoleController::class, 'update']);
-        Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
-
-        Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
     });
 });

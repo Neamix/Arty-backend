@@ -3,9 +3,12 @@
 namespace Modules\ProjectManagment\Models;
 
 use App\Models\Concerns\BelongsToWorkspace;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\ProjectManagment\Observers\LeadCacheObserver;
 
+#[ObservedBy(LeadCacheObserver::class)]
 class LeadAnswer extends Model
 {
     use BelongsToWorkspace;

@@ -17,7 +17,7 @@ class WorkspaceInvitationResource extends JsonResource
             'id' => $this->id,
             'email' => $this->email,
             'workspace' => new WorkspaceResource($this->whenLoaded('workspace')),
-            'role' => new RoleResource($this->whenLoaded('role')),
+            'role' => $this->role,
             'expires_at' => $this->expires_at,
             'accepted_at' => $this->accepted_at,
         ];

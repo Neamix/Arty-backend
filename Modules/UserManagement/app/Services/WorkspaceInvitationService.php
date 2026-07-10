@@ -27,11 +27,11 @@ class WorkspaceInvitationService
 
         $invitation = $this->workspaceInvitationRepository->create([
             'email' => $data['email'],
-            'role_id' => $data['role_id'],
+            'role' => $data['role'],
             'invited_by' => $inviter->id,
             'token' => hash('sha256', $plainToken),
             'expires_at' => now()->addDays(7),
-        ])->load(['workspace', 'role']);
+        ])->load('workspace');
 
         WorkspaceInvitationCreated::dispatch($invitation, $this->invitationUrl($plainToken));
 
@@ -59,8 +59,7 @@ class WorkspaceInvitationService
             $this->workspaceMemberRepository->create([
                 'workspace_id' => $invitation->workspace_id,
                 'user_id' => $user->id,
-                'role_id' => $invitation->role_id,
-                'is_owner' => false,
+                'role' => $invitation->role,
             ]);
 
             $accepted = $this->workspaceInvitationRepository->markAccepted($invitation);

@@ -15,7 +15,7 @@ class WorkspaceInvitation extends Model
     protected $fillable = [
         'workspace_id',
         'email',
-        'role_id',
+        'role',
         'invited_by',
         'token',
         'expires_at',
@@ -35,11 +35,6 @@ class WorkspaceInvitation extends Model
         return $this->belongsTo(User::class, 'invited_by');
     }
 
-    public function role(): BelongsTo
-    {
-        return $this->belongsTo(Role::class);
-    }
-
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         if (isset($filters['workspace_id'])) {
@@ -54,8 +49,8 @@ class WorkspaceInvitation extends Model
             $query->where('email', $filters['email_exact']);
         }
 
-        if (isset($filters['role_id'])) {
-            $query->where('role_id', $filters['role_id']);
+        if (isset($filters['role'])) {
+            $query->where('role', $filters['role']);
         }
 
         if (isset($filters['invited_by'])) {
