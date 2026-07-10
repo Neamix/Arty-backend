@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
-use Spatie\Permission\PermissionRegistrar;
 use Symfony\Component\HttpFoundation\Response;
 
 class ResolveActiveWorkspace
@@ -27,8 +26,6 @@ class ResolveActiveWorkspace
         }
 
         Context::addHidden('active_workspace_id', $workspaceId);
-
-        app(PermissionRegistrar::class)->setPermissionsTeamId($workspaceId);
 
         return $next($request);
     }
