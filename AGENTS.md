@@ -43,6 +43,8 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Application Structure & Architecture
 
+- Always read `features/Archtecture.md` before planning, reviewing, implementing, or refactoring application code. Treat it as the mandatory proof-of-concept and source of truth for this project's architecture, layer boundaries, transactions, action logging, cache timing, authorization, and testing requirements.
+- Follow `features/Archtecture.md` unless the user explicitly instructs you to deviate from it for the current task.
 - Stick to existing directory structure; don't create new base folders without approval.
 - Do not change the application's dependencies without approval.
 
